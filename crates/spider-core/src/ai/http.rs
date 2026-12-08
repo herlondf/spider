@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use super::{AiError, Prompt};
 
-fn agent(read_timeout: Option<Duration>) -> ureq::Agent {
+pub(super) fn agent(read_timeout: Option<Duration>) -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(10)))
         // Local models can take minutes to load before the first word.
@@ -19,7 +19,7 @@ fn agent(read_timeout: Option<Duration>) -> ureq::Agent {
         .into()
 }
 
-fn join(base: &str, path: &str) -> String {
+pub(super) fn join(base: &str, path: &str) -> String {
     format!("{}/{}", base.trim().trim_end_matches('/'), path)
 }
 
@@ -32,7 +32,7 @@ fn connect_error(url: &str, e: ureq::Error) -> AiError {
 
 /// The readable part of an error body: `{"error": "…"}` (Ollama) or
 /// `{"error": {"message": "…"}}` (OpenAI), else the text.
-fn error_detail(text: &str) -> String {
+pub(super) fn error_detail(text: &str) -> String {
     let detail = serde_json::from_str::<Value>(text).ok().and_then(|v| {
         let e = v.get("error")?;
         e.as_str()
@@ -43,7 +43,7 @@ fn error_detail(text: &str) -> String {
     text.chars().take(400).collect()
 }
 
-fn checked(
+pub(super) fn checked(
     url: &str,
     resp: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
 ) -> Result<ureq::http::Response<ureq::Body>, AiError> {
@@ -82,7 +82,7 @@ fn messages(prompt: &Prompt) -> Value {
 }
 
 /// Reads a streamed body line by line; `line` returns `Ok(true)` at the end.
-fn stream_lines(
+pub(super) fn stream_lines(
     resp: ureq::http::Response<ureq::Body>,
     cancel: &AtomicBool,
     mut line: impl FnMut(&str) -> Result<bool, AiError>,
@@ -106,7 +106,7 @@ fn stream_lines(
     Ok(())
 }
 
-fn require_model(model: &str) -> Result<(), AiError> {
+pub(super) fn require_model(model: &str) -> Result<(), AiError> {
     if model.trim().is_empty() {
         return Err(AiError::Missing("model"));
     }

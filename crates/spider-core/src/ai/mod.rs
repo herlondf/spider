@@ -1,12 +1,17 @@
-//! AI providers: a command line tool (Claude Code, Codex…), a local Ollama
-//! server or any OpenAI-compatible endpoint (LM Studio, llama.cpp, vLLM).
-//! One entry point, [`complete`], streams the answer of any of them.
+//! AI providers: Anthropic's API, a command line tool (Claude Code,
+//! Codex…), a local Ollama server or any OpenAI-compatible endpoint (OpenAI,
+//! LM Studio, llama.cpp, vLLM). [`complete`] streams the answer of any of
+//! them to one prompt; [`chat::chat`] holds a conversation with tools.
 //!
 //! Also the pieces the features share: where data goes ([`Destination`]),
 //! masking secrets before sending ([`redact`]), reading JSON out of model
 //! answers ([`json`]), natural-language history search ([`search`]) and
 //! splitting local changes into commits ([`split`]).
 
+pub mod anthropic;
+pub mod chat;
+#[cfg(test)]
+mod chat_tests;
 mod command;
 mod http;
 pub mod json;
@@ -32,6 +37,14 @@ pub enum Provider {
         url: String,
         key: String,
         model: String,
+    },
+    /// Anthropic's Messages API at `url` (normally
+    /// [`anthropic::DEFAULT_URL`]).
+    Anthropic {
+        url: String,
+        auth: anthropic::Auth,
+        model: String,
+        effort: anthropic::Effort,
     },
 }
 
@@ -106,6 +119,12 @@ pub enum AiError {
     Empty,
     #[error("cancelled")]
     Cancelled,
+    /// Signing in (Anthropic's CLI) is needed or failed.
+    #[error("sign-in: {0}")]
+    SignIn(String),
+    /// The model declined to answer.
+    #[error("the model declined: {0}")]
+    Refused(String),
 }
 
 impl Provider {
@@ -122,7 +141,9 @@ impl Provider {
                 }
                 Destination::Tool { program, service }
             }
-            Provider::Ollama { url, .. } | Provider::OpenAi { url, .. } => url_destination(url),
+            Provider::Ollama { url, .. }
+            | Provider::OpenAi { url, .. }
+            | Provider::Anthropic { url, .. } => url_destination(url),
         }
     }
 
@@ -130,7 +151,9 @@ impl Provider {
     pub fn model(&self) -> Option<&str> {
         match self {
             Provider::Command { .. } => None,
-            Provider::Ollama { model, .. } | Provider::OpenAi { model, .. } => Some(model),
+            Provider::Ollama { model, .. }
+            | Provider::OpenAi { model, .. }
+            | Provider::Anthropic { model, .. } => Some(model),
         }
     }
 }
@@ -149,6 +172,22 @@ pub fn complete(
         Provider::OpenAi { url, key, model } => {
             http::openai_chat(url, key, model, prompt, cancel, on_text)?
         }
+        Provider::Anthropic { .. } => {
+            let req = chat::ChatRequest {
+                system: prompt.system.clone(),
+                messages: vec![chat::ChatMessage::user(prompt.user.clone())],
+                tools: Vec::new(),
+            };
+            let turn = chat::chat(provider, &req, cancel, &mut |e| {
+                if let chat::ChatEvent::Text(t) = e {
+                    on_text(t)
+                }
+            })?;
+            if let chat::Stop::Refusal(why) = turn.stop {
+                return Err(AiError::Refused(why.unwrap_or_default()));
+            }
+            turn.message.text()
+        }
     };
     if out.trim().is_empty() {
         return Err(AiError::Empty);
@@ -161,8 +200,40 @@ pub fn models(provider: &Provider) -> Result<Vec<String>, AiError> {
     match provider {
         Provider::Command { .. } => Ok(Vec::new()),
         Provider::Ollama { url, .. } => http::ollama_models(url),
-        Provider::OpenAi { url, key, .. } => http::openai_models(url, key),
+        Provider::OpenAi { url, key, .. } => {
+            let mut list = http::openai_models(url, key)?;
+            if url_host(url) == "api.openai.com" {
+                list.retain(|m| is_openai_chat_model(m));
+                list.sort();
+            }
+            Ok(list)
+        }
+        Provider::Anthropic { url, auth, .. } => Ok(anthropic::models(url, auth)?
+            .into_iter()
+            .map(|m| m.id)
+            .collect()),
     }
+}
+
+/// Whether an OpenAI model id is a chat model (the list also has
+/// embeddings, speech, images…).
+pub fn is_openai_chat_model(id: &str) -> bool {
+    let id = id.to_lowercase();
+    let chat = id.starts_with("gpt-")
+        || id.starts_with("chatgpt-")
+        || id.starts_with('o') && id[1..].starts_with(|c: char| c.is_ascii_digit());
+    let other = [
+        "audio",
+        "realtime",
+        "tts",
+        "transcribe",
+        "image",
+        "search",
+        "embedding",
+        "instruct",
+        "moderation",
+    ];
+    chat && !other.iter().any(|o| id.contains(o))
 }
 
 /// What "Test connection" found.

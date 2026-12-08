@@ -306,10 +306,16 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   account; a first-time SSH assistant does it in one go.
 - **AI code review** of a branch (branch menus) or of two compared commits,
   with the AI provider from Settings > AI and an editable prompt.
-- **Private AI** (Settings > AI, off until you turn it on): local models
-  through Ollama or any OpenAI-compatible server (LM Studio, llama.cpp,
-  vLLM), or a command line tool (Claude Code, Codex), with a model picker and
-  a connection test. Every AI button says where the data goes ("Local ·
+- **Private AI** (Settings > AI, off until you turn it on): pick a provider
+  card. **Anthropic** (Claude models; default Claude Opus 5.5 with adjustable
+  effort): "Sign in with Anthropic" runs the official `ant` CLI's browser
+  sign-in, no key to copy, or paste an API key ("Create a key" opens the
+  Console); billed to the Anthropic Console account. **OpenAI** with an API
+  key. **Local** models through Ollama or any OpenAI-compatible server (LM
+  Studio, llama.cpp, vLLM). **CLI**: Claude Code or Codex with your
+  subscription. Each card shows when it is ready; a model picker and a
+  connection test that sends none of your code. Anthropic, OpenAI and local
+  servers can also call tools in a conversation (for the AI assistant). Every AI button says where the data goes ("Local ·
   model" or "Cloud · service"); lines the secret detector flags are masked
   and the context is capped before anything is sent. Features: **Explain**
   a commit, a diff or a file's history (context menus, streamed into a side

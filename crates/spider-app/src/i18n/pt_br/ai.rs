@@ -195,21 +195,7 @@ pub static T: &[(&str, &str)] = &[
         "Nada é enviado a nenhum modelo até isto ser ligado.",
     ),
     ("Provider", "Provedor"),
-    ("Ollama", "Ollama"),
-    (
-        "Local models on this computer",
-        "Modelos locais neste computador",
-    ),
     ("OpenAI-compatible server", "Servidor compatível com OpenAI"),
-    (
-        "LM Studio, llama.cpp server, vLLM… or a cloud API",
-        "LM Studio, servidor llama.cpp, vLLM… ou uma API na nuvem",
-    ),
-    ("Command line tool", "Ferramenta de linha de comando"),
-    (
-        "Claude Code, Codex… (usually cloud)",
-        "Claude Code, Codex… (geralmente na nuvem)",
-    ),
     ("Model", "Modelo"),
     ("Base URL", "URL base"),
     ("API key", "Chave de API"),
@@ -318,4 +304,87 @@ pub static T: &[(&str, &str)] = &[
         "Write the message from the staged changes. {}",
         "Escreve a mensagem a partir das alterações preparadas. {}",
     ),
+    // ----- Providers: Anthropic, OpenAI, sign-in -----
+    ("Advanced", "Avançado"),
+    (
+        "Approve the sign-in in the browser tab that opened…",
+        "Aprove o login na aba do navegador que abriu…",
+    ),
+    ("Check again", "Verificar de novo"),
+    (
+        "Checking the Anthropic CLI…",
+        "Verificando a CLI da Anthropic…",
+    ),
+    (
+        "Claude Code, Codex: your subscription",
+        "Claude Code, Codex: sua assinatura",
+    ),
+    (
+        "Claude models, sign in or API key",
+        "Modelos Claude, login ou chave de API",
+    ),
+    ("Connected", "Conectado"),
+    ("Create a key", "Criar chave"),
+    ("Effort", "Esforço"),
+    (
+        "Enter an API key in Settings > AI.",
+        "Informe uma chave de API em Configurações > IA.",
+    ),
+    ("GPT models with an API key", "Modelos GPT com chave de API"),
+    ("High", "Alto"),
+    ("How to install", "Como instalar"),
+    ("Low", "Baixo"),
+    ("Medium", "Médio"),
+    ("Models of your account", "Modelos da sua conta"),
+    (
+        "Ollama, LM Studio, llama.cpp, vLLM",
+        "Ollama, LM Studio, llama.cpp, vLLM",
+    ),
+    (
+        "Opens the browser; approve and come back.",
+        "Abre o navegador; aprove e volte.",
+    ),
+    ("Ready", "Pronto"),
+    (
+        "Sign in to Anthropic in Settings > AI ({}).",
+        "Entre na Anthropic em Configurações > IA ({}).",
+    ),
+    ("Sign in with Anthropic", "Entrar com a Anthropic"),
+    ("Sign out", "Sair"),
+    ("Sign-in failed: {}", "O login falhou: {}"),
+    ("Signed in to Anthropic", "Conectado à Anthropic"),
+    (
+        "Signing in uses Anthropic's official command line tool, ant, which is not installed.",
+        "O login usa a ferramenta de linha de comando oficial da Anthropic, ant, que não está instalada.",
+    ),
+    ("Switch account", "Trocar de conta"),
+    (
+        "The model declined to answer this request.",
+        "O modelo se recusou a responder a este pedido.",
+    ),
+    (
+        "The model declined to answer: {}",
+        "O modelo se recusou a responder: {}",
+    ),
+    (
+        "Usage is billed to your Anthropic Console account (API), not to a claude.ai subscription. To use your subscription, choose CLI > Claude Code.",
+        "O uso é cobrado na sua conta do Console da Anthropic (API), não na assinatura do claude.ai. Para usar a assinatura, escolha CLI > Claude Code.",
+    ),
+    (
+        "Usage is billed to your OpenAI API account. To use a ChatGPT subscription, choose CLI > Codex.",
+        "O uso é cobrado na sua conta da API da OpenAI. Para usar uma assinatura do ChatGPT, escolha CLI > Codex.",
+    ),
+    ("Use an API key instead", "Usar uma chave de API"),
+    (
+        "Uses the tool's own sign-in (a Claude or ChatGPT subscription). Command line tools answer in text only, so the AI assistant cannot run git commands through them.",
+        "Usa o login da própria ferramenta (assinatura do Claude ou do ChatGPT). Ferramentas de linha de comando só respondem em texto, então o assistente de IA não consegue rodar comandos git por elas.",
+    ),
+    ("ant program", "Programa ant"),
+    ("found automatically", "encontrado automaticamente"),
+    (
+        "more effort: better answers, slower and more tokens",
+        "mais esforço: respostas melhores, mais lentas e com mais tokens",
+    ),
+    ("or run:", "ou rode:"),
+    ("test to list", "teste para listar"),
 ];

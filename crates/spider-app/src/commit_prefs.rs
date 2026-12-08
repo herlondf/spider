@@ -90,10 +90,34 @@ pub enum AiProvider {
     OpenAi,
     /// A command line tool (Claude Code, Codex…).
     Command,
+    /// Anthropic's API, signed in through the `ant` CLI or with a key.
+    Anthropic,
+    /// OpenAI's API with a key.
+    OpenAiPlatform,
 }
 
 pub const DEFAULT_OLLAMA_URL: &str = "http://localhost:11434";
 pub const DEFAULT_OPENAI_URL: &str = "http://localhost:1234/v1";
+pub const OPENAI_PLATFORM_URL: &str = "https://api.openai.com/v1";
+pub const OPENAI_KEYS_PAGE: &str = "https://platform.openai.com/api-keys";
+
+/// How Spider signs in to Anthropic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum AnthropicAuth {
+    /// The browser sign-in of Anthropic's `ant` CLI.
+    #[default]
+    SignIn,
+    ApiKey,
+}
+
+/// `output_config.effort` for Anthropic models.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum AiEffort {
+    Low,
+    #[default]
+    Medium,
+    High,
+}
 
 /// AI settings (Settings > AI): the provider and the commit message prompt.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -112,6 +136,15 @@ pub struct AiPrefs {
     /// Optional; most local servers need none.
     pub openai_key: String,
     pub openai_model: String,
+    pub anthropic_auth: AnthropicAuth,
+    pub anthropic_key: String,
+    pub anthropic_model: String,
+    pub anthropic_effort: AiEffort,
+    /// The `ant` program; empty: found on the PATH or in Go's bin folder.
+    pub ant_path: String,
+    /// Key and model for OpenAI's own API.
+    pub openai_platform_key: String,
+    pub openai_platform_model: String,
     /// Most context sent with one request, in KB.
     pub max_kb: u32,
 }
@@ -128,6 +161,13 @@ impl Default for AiPrefs {
             openai_url: DEFAULT_OPENAI_URL.into(),
             openai_key: String::new(),
             openai_model: String::new(),
+            anthropic_auth: AnthropicAuth::default(),
+            anthropic_key: String::new(),
+            anthropic_model: spider_core::ai::anthropic::DEFAULT_MODEL.into(),
+            anthropic_effort: AiEffort::default(),
+            ant_path: String::new(),
+            openai_platform_key: String::new(),
+            openai_platform_model: String::new(),
             max_kb: 48,
         }
     }

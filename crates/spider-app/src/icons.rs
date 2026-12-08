@@ -155,6 +155,7 @@ pub const REPEAT: &str = "\u{e3f6}";
 pub const ROBOT: &str = "\u{e762}";
 pub const ROWS: &str = "\u{e5a2}";
 pub const SIDEBAR_SIMPLE: &str = "\u{ec24}";
+pub const SIGN_IN: &str = "\u{e428}";
 pub const SIGN_OUT: &str = "\u{e42a}";
 pub const SLIDERS_HORIZONTAL: &str = "\u{e434}";
 pub const SPARKLE: &str = "\u{e6a2}";
@@ -403,6 +404,7 @@ pub const ALL: &[&str] = &[
     ROBOT,
     ROWS,
     SIDEBAR_SIMPLE,
+    SIGN_IN,
     SIGN_OUT,
     SLIDERS_HORIZONTAL,
     SPARKLE,

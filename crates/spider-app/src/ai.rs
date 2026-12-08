@@ -16,7 +16,7 @@ use spider_core::secrets::{self, Allowlist, Scanner};
 use spider_core::{Oid, short};
 
 use crate::command::Op;
-use crate::commit_prefs::{AiPrefs, AiProvider};
+use crate::commit_prefs::{AiEffort, AiPrefs, AiProvider, AnthropicAuth, OPENAI_PLATFORM_URL};
 use crate::icons;
 use crate::jobs::{JobOutput, JobResult, Refresh};
 use crate::settings::Settings;
@@ -57,6 +57,26 @@ pub fn provider(p: &AiPrefs) -> Provider {
             key: p.openai_key.clone(),
             model: p.openai_model.clone(),
         },
+        AiProvider::OpenAiPlatform => Provider::OpenAi {
+            url: OPENAI_PLATFORM_URL.into(),
+            key: p.openai_platform_key.clone(),
+            model: p.openai_platform_model.clone(),
+        },
+        AiProvider::Anthropic => Provider::Anthropic {
+            url: ai::anthropic::DEFAULT_URL.into(),
+            auth: match p.anthropic_auth {
+                AnthropicAuth::SignIn => ai::anthropic::Auth::SignIn {
+                    ant: p.ant_path.trim().to_owned(),
+                },
+                AnthropicAuth::ApiKey => ai::anthropic::Auth::Key(p.anthropic_key.clone()),
+            },
+            model: p.anthropic_model.clone(),
+            effort: match p.anthropic_effort {
+                AiEffort::Low => ai::anthropic::Effort::Low,
+                AiEffort::Medium => ai::anthropic::Effort::Medium,
+                AiEffort::High => ai::anthropic::Effort::High,
+            },
+        },
     }
 }
 
@@ -88,6 +108,7 @@ pub fn where_to(p: &Provider) -> Where {
     let kind = match p {
         Provider::Ollama { .. } => "Ollama",
         Provider::OpenAi { .. } => "OpenAI API",
+        Provider::Anthropic { .. } => "Anthropic API",
         Provider::Command { .. } => "",
     };
     match p.destination() {
@@ -150,6 +171,7 @@ pub fn where_to(p: &Provider) -> Where {
 pub fn error_text(e: &AiError) -> String {
     match e {
         AiError::Missing("model") => t!("Choose a model in Settings > AI."),
+        AiError::Missing("API key") => t!("Enter an API key in Settings > AI."),
         AiError::Missing(_) => t!("Set the AI command in Settings first."),
         AiError::Start { program, detail } => t!("Could not start {}: {}", program, detail),
         AiError::Failed { program, detail } => t!("{} failed: {}", program, detail),
@@ -158,6 +180,9 @@ pub fn error_text(e: &AiError) -> String {
         AiError::BadReply(d) => t!("Unexpected answer from the model: {}", d),
         AiError::Empty => t!("The AI tool returned an empty answer."),
         AiError::Cancelled => t!("Cancelled."),
+        AiError::SignIn(d) => t!("Sign in to Anthropic in Settings > AI ({}).", d),
+        AiError::Refused(d) if d.is_empty() => t!("The model declined to answer this request."),
+        AiError::Refused(d) => t!("The model declined to answer: {}", d),
     }
 }
 

@@ -348,3 +348,32 @@ fn settings_test_the_connection_and_list_models() {
     let paths: Vec<String> = log.lock().unwrap().iter().map(|(p, _)| p.clone()).collect();
     assert_eq!(paths, ["/api/tags"], "the test sends no code");
 }
+
+#[test]
+fn settings_cards_pick_anthropic_and_openai() {
+    let dir = repo();
+    let mut h = harness(dir.path());
+    frames(&mut h);
+    run(&mut h, Command::Ai(AiCmd::OpenSettings));
+    h.get_by_label("Anthropic").click();
+    frames(&mut h);
+    assert_eq!(h.state().settings.ai.provider, AiProvider::Anthropic);
+    assert!(has(&h, "not to a claude.ai subscription"));
+    assert!(has(&h, "Sent over the internet to Anthropic."));
+    h.state_mut().settings.ai.anthropic_auth = crate::commit_prefs::AnthropicAuth::ApiKey;
+    frames(&mut h);
+    assert!(h.query_by_label_contains("Create a key").is_some());
+
+    h.get_by_label("OpenAI").click();
+    frames(&mut h);
+    assert_eq!(h.state().settings.ai.provider, AiProvider::OpenAiPlatform);
+    assert!(has(&h, "Sent over the internet to OpenAI."));
+    assert!(has(&h, "To use a ChatGPT subscription"));
+
+    h.get_by_label("Local").click();
+    frames(&mut h);
+    assert_eq!(h.state().settings.ai.provider, AiProvider::Ollama);
+    h.get_by_label("CLI").click();
+    frames(&mut h);
+    assert_eq!(h.state().settings.ai.provider, AiProvider::Command);
+}
