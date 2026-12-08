@@ -406,6 +406,10 @@ fn view(ui: &mut egui::Ui, bar: &mut Bar, cmds: &mut Commands) {
         if check(ui, details, t!("Commit details"), key, history) {
             keymap::trigger(ui.ctx(), Action::ToggleDetails);
         }
+        let key = keymap::text(Action::ToggleTerminal);
+        if check(ui, t.terminal.open, t!("Terminal"), key, true) {
+            cmds.push(Command::Terminal(crate::terminal::TerminalCmd::Toggle));
+        }
         action(
             ui,
             t!("Only the current branch"),

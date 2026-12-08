@@ -181,6 +181,9 @@ pub struct Settings {
     /// Restore points, secret detection and learning mode.
     #[serde(default)]
     pub safety: crate::safety::SafetySettings,
+    /// The built-in terminal (Settings > Tools).
+    #[serde(default)]
+    pub terminal: crate::terminal::TerminalSettings,
 }
 
 /// File watching, refreshes, notifications and update checks.
@@ -248,6 +251,7 @@ impl Default for Settings {
             forge: Default::default(),
             palette_recent: Vec::new(),
             safety: Default::default(),
+            terminal: Default::default(),
         }
     }
 }

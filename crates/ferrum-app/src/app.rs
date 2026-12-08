@@ -13,6 +13,7 @@ mod hosted;
 mod parts;
 mod repos;
 mod safety;
+mod terminal;
 
 use crate::command::{Command, Commands, DevStep, Op};
 use crate::icons;
@@ -77,7 +78,8 @@ pub struct FerrumApp {
 /// `toast:success|info|error` (see `toasts::dev_step`),
 /// `timeline`, `restore:N`, `learning`, `secrets:scan` (see `app/safety.rs`),
 /// `ai:explain=N|diff=PATH|history=PATH|split` (see `app/ai.rs`),
-/// `update:appimage|windows|mac|script|flatpak` (the update window).
+/// `update:appimage|windows|mac|script|flatpak` (the update window),
+/// `terminal` (the built-in terminal panel).
 fn startup_commands(spec: &str, tabs: &[RepoTab]) -> Vec<Command> {
     let tab = tabs.first();
     let mut out = Vec::new();
@@ -127,6 +129,7 @@ fn startup_commands(spec: &str, tabs: &[RepoTab]) -> Vec<Command> {
             "toast" => out.push(Command::DevStep(DevStep::Toast(step.into()))),
             // ai:explain=N|diff=PATH|history=PATH|split (see `app/ai.rs`)
             "ai" => out.push(Command::Ai(crate::ai::AiCmd::Dev(arg.into()))),
+            "terminal" => out.push(Command::Terminal(crate::terminal::TerminalCmd::Show)),
             "timeline" | "restore" | "learning" | "secrets" | "discard-all" => {
                 out.push(safety::dev_command(step))
             }
@@ -813,6 +816,7 @@ impl FerrumApp {
             Command::Hosted(c) => self.handle_hosted(c, ctx),
             Command::Safety(c) => self.handle_safety(c, ctx),
             Command::Ai(c) => self.handle_ai(c, ctx),
+            Command::Terminal(c) => self.handle_terminal(c, ctx),
             Command::FocusSearch => {
                 if let Some(t) = self.tab() {
                     t.view = View::History;
@@ -827,6 +831,7 @@ impl FerrumApp {
         let pressed = |a| crate::keymap::pressed(ctx, a);
         // Tabs, Open Quickly and closing the Repository Manager tab.
         self.repo_shortcuts(ctx, cmds);
+        self.terminal_shortcut(ctx, cmds);
         if pressed(A::Palette) {
             cmds.push(Command::ShowPalette);
         }
@@ -1007,6 +1012,9 @@ impl eframe::App for FerrumApp {
         }
         crate::keymap::begin_frame(&ctx, &self.settings.keymap);
         crate::custom_commands::set_user_commands(&self.settings.custom.commands);
+        // While the built-in terminal has the focus, its keys go to the shell
+        // (only the show/hide shortcut and, on macOS, Cmd shortcuts are left).
+        self.terminal_input(&ctx);
         self.shortcuts(&ctx, &mut cmds);
         if self.dialog.is_none()
             && let Some(tab) = self.tabs.get(self.active)
@@ -1068,6 +1076,7 @@ impl eframe::App for FerrumApp {
                 egui::Panel::top("banner").show(ui, |ui| self.banner(ui, &mut cmds));
             }
             self.ai_panel(ui, &mut cmds);
+            self.terminal_panel(ui, &mut cmds);
             let settings = &mut self.settings;
             let tab = &mut self.tabs[self.active];
             if self.dialog.is_none() {

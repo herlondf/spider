@@ -28,6 +28,7 @@ mod sidebar;
 mod stacks;
 mod structural;
 mod sync;
+mod terminal;
 mod toolbar;
 mod update;
 mod ux;
@@ -60,6 +61,7 @@ pub static TABLES: &[&[(&str, &str)]] = &[
     sidebar::T,
     stacks::T,
     sync::T,
+    terminal::T,
     toolbar::T,
     views::T,
     update::T,

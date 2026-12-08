@@ -453,12 +453,87 @@ fn tools<'a>(tab: &RepoTab, settings: &Settings, labels: bool) -> Vec<(Tool<'a>,
         Tool::new(icons::UNDO, t!("Undo"))
             .enabled(!busy && crate::timeline::undo_label(tab).is_some()),
     );
-    add(Tb::Terminal, Tool::new(icons::TERMINAL, t!("Terminal")));
+    add(
+        Tb::Terminal,
+        Tool::new(icons::TERMINAL, t!("Terminal")).caret(),
+    );
     add(
         Tb::FileManager,
         Tool::new(icons::FILE_MANAGER, t!("Folder")),
     );
     out
+}
+
+/// The Terminal button: a click shows or hides the built-in terminal (or
+/// opens the external one, as chosen in Settings > Tools); Alt/Ctrl+click
+/// does the other; the ⏷ offers both.
+fn terminal_button(
+    tab: &RepoTab,
+    settings: &Settings,
+    main: egui::Response,
+    caret: Option<egui::Response>,
+    mods: egui::Modifiers,
+    cmds: &mut Commands,
+) {
+    use crate::terminal::TerminalCmd;
+    let external = || {
+        Command::External(Launch::Terminal {
+            dir: tab.path().into(),
+        })
+    };
+    let builtin = || Command::Terminal(TerminalCmd::Toggle);
+    let key = crate::keymap::text(crate::keymap::Action::ToggleTerminal);
+    let toggle_label = if tab.terminal.open {
+        t!("Hide the built-in terminal")
+    } else {
+        t!("Show the built-in terminal")
+    };
+    let tip = if settings.terminal.button_opens_external {
+        format!(
+            "{}\n{}",
+            t!("Open in terminal"),
+            t!("Alt+click: {}", toggle_label.clone())
+        )
+    } else {
+        let main_tip = if key.is_empty() {
+            toggle_label.clone()
+        } else {
+            format!("{toggle_label} ({key})")
+        };
+        format!(
+            "{main_tip}\n{}",
+            t!("Alt+click: open in the external terminal")
+        )
+    };
+    let main = main.on_hover_text(tip);
+    if main.clicked() {
+        let other = mods.alt || mods.command;
+        cmds.push(if settings.terminal.button_opens_external != other {
+            external()
+        } else {
+            builtin()
+        });
+    }
+    if let Some(caret) = caret {
+        let caret = caret.on_hover_text(t!("Terminal options"));
+        egui::Popup::menu(&caret).show(|ui| {
+            let label = icons::text(icons::TERMINAL, toggle_label.clone());
+            if ui
+                .add(egui::Button::new(label).shortcut_text(key.clone()))
+                .clicked()
+            {
+                cmds.push(builtin());
+            }
+            let ext = icons::text(icons::ARROW_SQUARE_OUT, t!("Open in external terminal"));
+            let ext_key = crate::keymap::text(crate::keymap::Action::Terminal);
+            if ui
+                .add(egui::Button::new(ext).shortcut_text(ext_key))
+                .clicked()
+            {
+                cmds.push(external());
+            }
+        });
+    }
 }
 
 /// Which group a button belongs to.
@@ -587,13 +662,7 @@ pub fn repo_buttons(
                     cmds.push(Command::Undo);
                 }
             }
-            Tb::Terminal => {
-                if main.on_hover_text(t!("Open in terminal")).clicked() {
-                    cmds.push(Command::External(Launch::Terminal {
-                        dir: tab.path().into(),
-                    }));
-                }
-            }
+            Tb::Terminal => terminal_button(tab, settings, main, r.caret, mods, cmds),
             Tb::FileManager => {
                 if main.on_hover_text(t!("Show in file manager")).clicked() {
                     cmds.push(Command::External(Launch::Reveal {

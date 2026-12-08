@@ -255,6 +255,11 @@ fn commands_for(t: &RepoTab, settings: &Settings, list: &mut Vec<Entry>) {
                 url: String::new(),
             })
         }),
+        action(
+            t!("Show / hide the built-in terminal"),
+            Action::ToggleTerminal,
+            || Command::Terminal(crate::terminal::TerminalCmd::Toggle),
+        ),
         action(t!("Open in terminal"), Action::Terminal, move || {
             Command::External(crate::external::Launch::Terminal { dir: path.clone() })
         }),

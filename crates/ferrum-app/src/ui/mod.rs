@@ -87,6 +87,7 @@ pub mod submodules;
 pub mod sync_dialogs;
 pub mod sync_ui;
 pub mod tabs;
+pub mod terminal;
 pub mod timeline;
 pub mod toasts;
 pub mod toolbar;

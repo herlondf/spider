@@ -291,6 +291,22 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   with AI** for pull request descriptions (also for stacked requests) and
   commit messages.
 - **Profiles**: per-repository name, email, SSH key and commit signing.
+- **Built-in terminal** (Ctrl+` or Ctrl+J, the toolbar's Terminal button, View >
+  Terminal or the palette): a panel under the tab, across the sidebar and the
+  view, running your shell (`$SHELL`, PowerShell on Windows, or a command set in
+  Settings > Tools) in the repository or worktree folder, through a real
+  pseudo-terminal (ConPTY on Windows). Colors (16, 256 and true color) follow the
+  theme, with bold, dim, italic, underline and inverse, block/bar/underline
+  cursors and the alternate screen, so vim, less and htop work; resizing the
+  panel resizes the terminal. Scrollback with the wheel or Shift+PageUp /
+  PageDown (Shift+End returns), drag to select (Shift+drag in programs that use
+  the mouse), double-click selects a word, Ctrl+Shift+C / Ctrl+Shift+V copy and
+  paste (Ctrl+C copies a selection, else interrupts), bracketed paste, and a
+  right-click menu with Clear, Restart and Open in external terminal. While it
+  has the focus every key goes to the shell except the show/hide shortcut. Each
+  tab keeps its own shell when you switch tabs; closing the tab ends it, and a
+  shell that exits restarts with Enter. Alt+click on the toolbar button (or its
+  ⏷) opens the external terminal instead, and a setting makes that the default.
 - **External tools**: open the repository in a terminal, the file manager or
   your editor/IDE (VS Code, Zed, Sublime, JetBrains, Neovim, Cursor or a custom
   command); external diff and merge tools (Meld, KDiff3, Beyond Compare,
@@ -412,6 +428,7 @@ in Settings > Shortcuts. Defaults:
 | Only the current branch in the graph | Ctrl+Shift+A |
 | Show reflog | Ctrl+Shift+. |
 | Show / hide the commit details | Ctrl+Alt+D |
+| Show / focus / hide the built-in terminal | Ctrl+` or Ctrl+J |
 | Large diff window (diff focused) / large commit details (commit list focused) | Space |
 | Copy commit info (commit list focused) | Ctrl+Shift+C |
 | External diff of the selected file | Ctrl+D |
