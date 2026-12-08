@@ -1,3 +1,7 @@
+// A window app on Windows: no console window opens with Spider. Debug
+// builds keep the console for logs.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 #[macro_use]
 mod i18n;
 
@@ -118,6 +122,7 @@ fn main() -> eframe::Result {
         .first()
         .is_some_and(|a| a.as_os_str() == "--benchmark")
     {
+        attach_console();
         let repo = paths.get(1).cloned().unwrap_or_else(|| ".".into());
         let runs = paths
             .get(2)
@@ -246,4 +251,21 @@ fn window_size() -> [f32; 2] {
             Some([w.parse().ok()?, h.parse().ok()?])
         })
         .unwrap_or([1360.0, 860.0])
+}
+
+/// Prints to the terminal Spider was started from: a window app on Windows
+/// has no console of its own.
+fn attach_console() {
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn AttachConsole(process: u32) -> i32;
+        }
+        const ATTACH_PARENT_PROCESS: u32 = u32::MAX;
+        // SAFETY: a plain Win32 call with no pointers; failing is fine.
+        unsafe {
+            AttachConsole(ATTACH_PARENT_PROCESS);
+        }
+    }
 }

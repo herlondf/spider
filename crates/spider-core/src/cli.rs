@@ -456,7 +456,9 @@ pub fn command_line(args: &[&str]) -> String {
     s
 }
 
-fn no_window(cmd: &mut Command) {
+/// Keeps a console window from opening for `cmd` on Windows (Spider is a
+/// window app there, so console programs would get one each).
+pub fn no_window(cmd: &mut Command) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

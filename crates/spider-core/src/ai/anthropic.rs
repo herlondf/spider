@@ -21,7 +21,6 @@ pub const DEFAULT_MODEL: &str = "claude-opus-5-5";
 pub const KEYS_PAGE: &str = "https://platform.claude.com/settings/keys";
 pub const CLI_INSTALL_PAGE: &str =
     "https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart";
-pub const CLI_GO_INSTALL: &str = "go install github.com/anthropics/anthropic-cli/v2/cmd/ant@latest";
 pub const CLI_BREW_INSTALL: &str = "brew install anthropics/tap/ant";
 
 const VERSION: &str = "2023-06-01";
@@ -457,9 +456,86 @@ pub mod cli {
         std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)
     }
 
+    /// Where the official builds are published.
+    pub const RELEASES: &str = "anthropics/anthropic-cli";
+
+    /// The end of the release file name for this computer, as in
+    /// `ant_2.17.0_windows_amd64.zip`; `None` when there is no build.
+    pub fn asset_suffix(os: &str, arch: &str) -> Option<String> {
+        let os = match os {
+            "windows" => "windows",
+            "macos" => "macos",
+            "linux" => "linux",
+            _ => return None,
+        };
+        let arch = match arch {
+            "x86_64" => "amd64",
+            "aarch64" => "arm64",
+            "x86" => "386",
+            _ => return None,
+        };
+        let ext = if os == "linux" { "tar.gz" } else { "zip" };
+        Some(format!("_{os}_{arch}.{ext}"))
+    }
+
+    /// Downloads the latest official `ant` into `dir`, checks it against
+    /// the release's checksums and returns the program's path. No Go or
+    /// package manager needed.
+    pub fn install(dir: &std::path::Path) -> Result<PathBuf, String> {
+        use crate::self_update::{Progress, checksum_for, download_checked, fetch_text};
+        let release = crate::update::latest_release(RELEASES).map_err(|e| e.to_string())?;
+        let suffix = asset_suffix(std::env::consts::OS, std::env::consts::ARCH)
+            .ok_or("Anthropic publishes no ant for this computer")?;
+        let find = |end: &str| {
+            release
+                .assets
+                .iter()
+                .find(|a| a.name.starts_with("ant_") && a.name.ends_with(end))
+        };
+        let asset = find(&suffix).ok_or_else(|| format!("the release has no ant{suffix}"))?;
+        let sums = find("_checksums.txt").ok_or("the release has no checksums")?;
+        let list = fetch_text(&sums.url).map_err(|e| e.to_string())?;
+        let want = checksum_for(&list, &asset.name)
+            .ok_or_else(|| format!("the checksums do not list {}", asset.name))?;
+        let target = dir.join(format!("ant-{}", release.version));
+        let _ = std::fs::remove_dir_all(&target);
+        std::fs::create_dir_all(&target).map_err(|e| e.to_string())?;
+        let archive = target.join(&asset.name);
+        download_checked(asset, &want, &archive, &Progress::default())
+            .map_err(|e| e.to_string())?;
+        // tar reads .tar.gz everywhere and .zip on Windows 10+ and macOS.
+        let mut tar = Command::new("tar");
+        crate::cli::no_window(&mut tar);
+        let ok = tar
+            .arg("-xf")
+            .arg(&archive)
+            .arg("-C")
+            .arg(&target)
+            .status()
+            .is_ok_and(|s| s.success());
+        let _ = std::fs::remove_file(&archive);
+        let exe = target.join(if cfg!(windows) { "ant.exe" } else { "ant" });
+        if !ok || !exe.is_file() {
+            return Err("could not unpack ant".into());
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755));
+        }
+        Ok(exe)
+    }
+
+    /// A command for `ant` that opens no console window on Windows.
+    fn quiet(p: &std::path::Path) -> Command {
+        let mut c = Command::new(p);
+        crate::cli::no_window(&mut c);
+        c
+    }
+
     /// Apache Ant, the Java build tool, has the same name.
     fn is_apache_ant(p: &std::path::Path) -> bool {
-        Command::new(p)
+        quiet(p)
             .arg("-version")
             .stdin(Stdio::null())
             .output()
@@ -490,7 +566,7 @@ pub mod cli {
 
     fn run(configured: &str, args: &[&str]) -> Result<std::process::Output, AiError> {
         let p = program(configured)?;
-        busy_retry(|| Command::new(&p).args(args).stdin(Stdio::null()).output()).map_err(|e| {
+        busy_retry(|| quiet(&p).args(args).stdin(Stdio::null()).output()).map_err(|e| {
             AiError::Start {
                 program: p.display().to_string(),
                 detail: e.to_string(),
@@ -588,7 +664,7 @@ pub mod cli {
             .map(|a| a.port())
             .unwrap_or(8765);
         let mut child = busy_retry(|| {
-            Command::new(&p)
+            quiet(&p)
                 .args(["auth", "login", "--no-browser", "--callback-port"])
                 .arg(port.to_string())
                 .stdin(Stdio::null())

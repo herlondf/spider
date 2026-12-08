@@ -316,8 +316,8 @@ pub static T: &[(&str, &str)] = &[
         "Verificando a CLI da Anthropic…",
     ),
     (
-        "Claude Code, Codex: your subscription",
-        "Claude Code, Codex: sua assinatura",
+        "Claude Code, Codex, Gemini CLI: your subscription",
+        "Claude Code, Codex, Gemini CLI: sua assinatura",
     ),
     (
         "Claude models, sign in or API key",
@@ -333,6 +333,27 @@ pub static T: &[(&str, &str)] = &[
     ("GPT models with an API key", "Modelos GPT com chave de API"),
     ("High", "Alto"),
     ("How to install", "Como instalar"),
+    ("Install ant", "Instalar o ant"),
+    (
+        "Google's Gemini models with an API key",
+        "Modelos Gemini do Google com chave de API",
+    ),
+    (
+        "Keys from Google AI Studio have a free tier. To use a Google account subscription, choose CLI > Gemini CLI.",
+        "Chaves do Google AI Studio têm um nível gratuito. Para usar a assinatura da sua conta Google, escolha CLI > Gemini CLI.",
+    ),
+    (
+        "Downloads the official build from github.com/anthropics/anthropic-cli, checks its checksum and keeps it in Spider's folder",
+        "Baixa a versão oficial de github.com/anthropics/anthropic-cli, confere o checksum e guarda na pasta do Spider",
+    ),
+    (
+        "Downloading ant from Anthropic's releases…",
+        "Baixando o ant das releases da Anthropic…",
+    ),
+    (
+        "Could not install ant: {}",
+        "Não foi possível instalar o ant: {}",
+    ),
     ("Low", "Baixo"),
     ("Medium", "Médio"),
     ("Models of your account", "Modelos da sua conta"),

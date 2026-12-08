@@ -206,6 +206,9 @@ pub fn models(provider: &Provider) -> Result<Vec<String>, AiError> {
                 list.retain(|m| is_openai_chat_model(m));
                 list.sort();
             }
+            if url_host(url) == "generativelanguage.googleapis.com" {
+                list = gemini_chat_models(list);
+            }
             Ok(list)
         }
         Provider::Anthropic { url, auth, .. } => Ok(anthropic::models(url, auth)?
@@ -384,4 +387,22 @@ fn url_destination(url: &str) -> Destination {
         .find(|(h, _)| host == *h)
         .map_or(host.clone(), |(_, n)| (*n).to_owned());
     Destination::Remote { name }
+}
+
+/// Gemini's list names models `models/gemini-…` and has embedding and
+/// image models too; chat takes the bare name.
+pub fn gemini_chat_models(list: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = list
+        .into_iter()
+        .map(|m| m.strip_prefix("models/").map(str::to_owned).unwrap_or(m))
+        .filter(|m| {
+            m.starts_with("gemini")
+                && !["embedding", "image", "tts", "audio", "live"]
+                    .iter()
+                    .any(|w| m.contains(w))
+        })
+        .collect();
+    out.sort();
+    out.dedup();
+    out
 }

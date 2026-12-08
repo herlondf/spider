@@ -1,4 +1,4 @@
-//! Command palette (Ctrl+P): every action, branch, pinned ref, file, tab and
+//! Command palette (Ctrl+Shift+P): every action, branch, pinned ref, file, tab and
 //! custom command, searchable by name and grouped by kind.
 //!
 //! Other modules add entries through `PROVIDERS`: write a

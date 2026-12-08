@@ -652,3 +652,34 @@ fn finds_links_in_cli_output() {
     assert_eq!(first_url("(https://a.b/x)"), Some("https://a.b/x"));
     assert_eq!(first_url("no link"), None);
 }
+
+#[test]
+fn ant_release_file_for_each_computer() {
+    use super::anthropic::cli::asset_suffix;
+    assert_eq!(
+        asset_suffix("windows", "x86_64").as_deref(),
+        Some("_windows_amd64.zip")
+    );
+    assert_eq!(
+        asset_suffix("macos", "aarch64").as_deref(),
+        Some("_macos_arm64.zip")
+    );
+    assert_eq!(
+        asset_suffix("linux", "x86_64").as_deref(),
+        Some("_linux_amd64.tar.gz")
+    );
+    assert_eq!(asset_suffix("freebsd", "x86_64"), None);
+}
+
+/// Downloads the real `ant` (network): `cargo test -- --ignored installs_ant`.
+#[test]
+#[ignore]
+fn installs_ant() {
+    let dir = tempfile::tempdir().unwrap();
+    let exe = super::anthropic::cli::install(dir.path()).unwrap();
+    let out = std::process::Command::new(&exe)
+        .arg("--version")
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+}

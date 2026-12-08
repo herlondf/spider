@@ -39,7 +39,7 @@ macro_rules! actions {
 
 #[rustfmt::skip]
 actions! {
-    Palette = "palette", t!("Command palette"), ["Mod+P", "Mod+Shift+P"];
+    Palette = "palette", t!("Command palette"), ["Mod+Shift+P", "Mod+P"];
     OpenRepo = "open_repository", t!("Open repository"), ["Mod+O"];
     Settings = "settings", t!("Settings"), ["Mod+Comma"];
     Refresh = "refresh", t!("Refresh"), ["F5", "Mod+R"];

@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-use crate::update::Release;
+use crate::update::{Asset, Release};
 use crate::{Error, Result};
 
 /// The checksums file every release carries.
@@ -188,35 +188,46 @@ pub fn download(install: &Install, release: &Release, progress: &Progress) -> Re
     };
     let asset = find(&name)?;
     let sums = find(CHECKSUMS)?;
-    let agent = agent();
-    let list = agent
-        .get(&sums.url)
+    let list = fetch_text(&sums.url)?;
+    let want = checksum_for(&list, &name)
+        .ok_or_else(|| Error::Other(format!("{CHECKSUMS} does not list {name}")))?;
+    let dest = staging_dir(install)?.join(format!(".{name}.part"));
+    download_checked(asset, &want, &dest, progress)?;
+    Ok(dest)
+}
+
+/// A small text file (a checksum list).
+pub fn fetch_text(url: &str) -> Result<String> {
+    agent()
+        .get(url)
         .call()
         .map_err(net)?
         .body_mut()
         .read_to_string()
-        .map_err(net)?;
-    let want = checksum_for(&list, &name)
-        .ok_or_else(|| Error::Other(format!("{CHECKSUMS} does not list {name}")))?;
+        .map_err(net)
+}
 
-    let dest = staging_dir(install)?.join(format!(".{name}.part"));
-    let response = agent.get(&asset.url).call().map_err(net)?;
+/// Downloads `asset` to `dest` and checks that its SHA-256 is `want`; on
+/// any failure `dest` is removed.
+pub fn download_checked(asset: &Asset, want: &str, dest: &Path, progress: &Progress) -> Result<()> {
+    let response = agent().get(&asset.url).call().map_err(net)?;
     let total = response.body().content_length().unwrap_or(asset.size);
     progress.total.store(total, Ordering::Relaxed);
     progress.done.store(0, Ordering::Relaxed);
-    let mut file = std::fs::File::create(&dest)?;
+    let mut file = std::fs::File::create(dest)?;
     let got = copy_hashed(response.into_body().into_reader(), &mut file, progress);
     drop(file);
     match got {
-        Ok(got) if got == want => Ok(dest),
+        Ok(got) if got == want => Ok(()),
         Ok(got) => {
-            let _ = std::fs::remove_file(&dest);
+            let _ = std::fs::remove_file(dest);
             Err(Error::Other(format!(
-                "checksum mismatch for {name}: expected {want}, got {got}"
+                "checksum mismatch for {}: expected {want}, got {got}",
+                asset.name
             )))
         }
         Err(e) => {
-            let _ = std::fs::remove_file(&dest);
+            let _ = std::fs::remove_file(dest);
             Err(e)
         }
     }
@@ -291,7 +302,9 @@ fn replace_script_install(archive: &Path, exe: &Path) -> Result<()> {
     std::fs::create_dir_all(&unpacked)?;
     let result = (|| -> Result<()> {
         // tar reads .tar.gz everywhere and .zip on Windows 10 and later.
-        let status = std::process::Command::new("tar")
+        let mut tar = std::process::Command::new("tar");
+        crate::cli::no_window(&mut tar);
+        let status = tar
             .arg("-xf")
             .arg(archive)
             .arg("-C")

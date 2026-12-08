@@ -766,3 +766,20 @@ fn split_refuses_stale_plans_and_keeps_what_is_left_out() {
     assert_eq!(by_folder.len(), 1);
     assert_eq!(by_folder[0].message, "Update top-level files");
 }
+
+#[test]
+fn gemini_models_are_chat_models_by_bare_name() {
+    let list = [
+        "models/gemini-2.5-flash",
+        "models/text-embedding-004",
+        "models/gemini-embedding-001",
+        "gemini-2.5-pro",
+        "models/gemini-2.5-flash-image",
+    ]
+    .map(String::from)
+    .to_vec();
+    assert_eq!(
+        super::gemini_chat_models(list),
+        ["gemini-2.5-flash", "gemini-2.5-pro"]
+    );
+}

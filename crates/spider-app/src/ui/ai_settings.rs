@@ -13,7 +13,7 @@ use spider_core::ai::{self, Check, Provider};
 
 use crate::commit_prefs::{
     AiEffort, AiPrefs, AiProvider, AnthropicAuth, DEFAULT_OLLAMA_URL, DEFAULT_OPENAI_URL,
-    OPENAI_KEYS_PAGE,
+    GEMINI_KEYS_PAGE, OPENAI_KEYS_PAGE,
 };
 use crate::hosted::Pending;
 use crate::icons;
@@ -39,6 +39,9 @@ struct State {
     login: Option<Pending<()>>,
     login_cancel: Arc<AtomicBool>,
     login_error: Option<String>,
+    /// Downloading `ant` into Spider's folder.
+    installing: Option<Pending<std::path::PathBuf>>,
+    install_error: Option<String>,
 }
 
 fn state(ctx: &egui::Context) -> Arc<Mutex<State>> {
@@ -191,6 +194,7 @@ fn routines(ui: &mut egui::Ui, r: &mut crate::assistant::RoutinePrefs) {
 enum Card {
     Anthropic,
     OpenAi,
+    Gemini,
     Local,
     Cli,
 }
@@ -199,6 +203,7 @@ fn card_of(p: AiProvider) -> Card {
     match p {
         AiProvider::Anthropic => Card::Anthropic,
         AiProvider::OpenAiPlatform => Card::OpenAi,
+        AiProvider::Gemini => Card::Gemini,
         AiProvider::Ollama | AiProvider::OpenAi => Card::Local,
         AiProvider::Command => Card::Cli,
     }
@@ -212,6 +217,7 @@ fn configured(p: &AiPrefs, card: Card, st: &State) -> bool {
             AnthropicAuth::SignIn => matches!(st.status_now, Some(cli::Status::SignedIn(_))),
         },
         Card::OpenAi => !p.openai_platform_key.trim().is_empty(),
+        Card::Gemini => !p.gemini_key.trim().is_empty(),
         Card::Local => match p.provider {
             AiProvider::OpenAi => !p.openai_model.trim().is_empty(),
             _ => !p.ollama_model.trim().is_empty(),
@@ -229,6 +235,15 @@ pub fn ai_setup(ui: &mut egui::Ui, p: &mut AiPrefs) {
     if st.login.is_some() || st.status.is_some() || st.running.is_some() {
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_millis(250));
+    }
+    match crate::hosted::take_done(&mut st.installing) {
+        Some(Ok(path)) => {
+            p.ant_path = path.display().to_string();
+            st.status_of = None;
+            st.install_error = None;
+        }
+        Some(Err(e)) => st.install_error = Some(e),
+        None => {}
     }
     if p.provider == AiProvider::Anthropic && p.anthropic_auth == AnthropicAuth::SignIn {
         let ant = p.ant_path.trim().to_owned();
@@ -253,6 +268,13 @@ pub fn ai_setup(ui: &mut egui::Ui, p: &mut AiPrefs) {
             t!("GPT models with an API key"),
         ),
         (
+            Card::Gemini,
+            AiProvider::Gemini,
+            icons::CLOUD,
+            "Gemini",
+            t!("Google's Gemini models with an API key"),
+        ),
+        (
             Card::Local,
             AiProvider::Ollama,
             icons::LOCK,
@@ -264,14 +286,16 @@ pub fn ai_setup(ui: &mut egui::Ui, p: &mut AiPrefs) {
             AiProvider::Command,
             icons::TERMINAL_WINDOW,
             "CLI",
-            t!("Claude Code, Codex: your subscription"),
+            t!("Claude Code, Codex, Gemini CLI: your subscription"),
         ),
     ];
     let current = card_of(p.provider);
     let gap = theme::SPACE_S;
     let width = ((ui.available_width().min(640.0) - gap) / 2.0).max(180.0);
     for row in cards.chunks(2) {
-        ui.horizontal(|ui| {
+        // Top aligned: `horizontal` centers on a text line, which pushed the
+        // second card of each row down.
+        ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = gap;
             for (card, kind, icon, name, hint) in row {
                 let on = current == *card;
@@ -294,6 +318,7 @@ pub fn ai_setup(ui: &mut egui::Ui, p: &mut AiPrefs) {
     match current {
         Card::Anthropic => anthropic_setup(ui, p, &mut st),
         Card::OpenAi => openai_setup(ui, p, &models),
+        Card::Gemini => gemini_setup(ui, p, &models),
         Card::Local => local_setup(ui, p, &models),
         Card::Cli => cli_setup(ui, p),
     }
@@ -308,6 +333,14 @@ pub fn ai_setup(ui: &mut egui::Ui, p: &mut AiPrefs) {
         && let Some(first) = m.first()
     {
         p.openai_platform_model = first.clone();
+    }
+    if p.provider == AiProvider::Gemini
+        && p.gemini_model.trim().is_empty()
+        && st.tested.as_ref() == Some(&provider)
+        && let Some(Ok(Check::Models(m))) = &st.result
+        && let Some(best) = m.iter().find(|m| m.contains("flash")).or(m.first())
+    {
+        p.gemini_model = best.clone();
     }
     ui.add_space(theme::SPACE_M);
     destination(ui, &crate::ai::provider(p));
@@ -339,7 +372,8 @@ fn provider_card(
         .inner_margin(egui::Margin::symmetric(12, 8))
         .show(ui, |ui| {
             ui.set_width(width - 24.0);
-            ui.horizontal(|ui| {
+            ui.set_min_height(36.0);
+            ui.horizontal_top(|ui| {
                 ui.label(RichText::new(icon).size(18.0).color(if on {
                     accent
                 } else {
@@ -489,7 +523,38 @@ fn sign_in(ui: &mut egui::Ui, p: &mut AiPrefs, st: &mut State) {
             ui.label(t!(
                 "Signing in uses Anthropic's official command line tool, ant, which is not installed."
             ));
+            if st.installing.is_some() {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(t!("Downloading ant from Anthropic's releases…"));
+                });
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(250));
+                return;
+            }
+            if let Some(e) = &st.install_error {
+                ui.colored_label(
+                    ui.visuals().error_fg_color,
+                    icons::text(icons::WARNING, t!("Could not install ant: {}", e)),
+                );
+            }
             ui.horizontal(|ui| {
+                if ui
+                    .add(theme::primary(icons::text(
+                        icons::DOWNLOAD_SIMPLE,
+                        t!("Install ant"),
+                    )))
+                    .on_hover_text(t!(
+                        "Downloads the official build from github.com/anthropics/anthropic-cli, checks its checksum and keeps it in Spider's folder"
+                    ))
+                    .clicked()
+                    && let Some(dir) = crate::cloud::data_dir()
+                {
+                    st.install_error = None;
+                    st.installing = Some(Pending::spawn(ui.ctx(), move || {
+                        cli::install(&dir.join("tools"))
+                    }));
+                }
                 if ui
                     .button(icons::text(icons::ARROW_SQUARE_OUT, t!("How to install")))
                     .clicked()
@@ -508,22 +573,21 @@ fn sign_in(ui: &mut egui::Ui, p: &mut AiPrefs, st: &mut State) {
                     p.anthropic_auth = AnthropicAuth::ApiKey;
                 }
             });
-            let cmd = if cfg!(target_os = "macos") {
-                anthropic::CLI_BREW_INSTALL
-            } else {
-                anthropic::CLI_GO_INSTALL
-            };
-            ui.horizontal(|ui| {
-                ui.weak(t!("or run:"));
-                ui.label(RichText::new(cmd).monospace());
-                if ui
-                    .small_button(icons::COPY)
-                    .on_hover_text(t!("Copy"))
-                    .clicked()
-                {
-                    ui.ctx().copy_text(cmd.into());
-                }
-            });
+            // The button needs nothing else; Homebrew users may prefer it.
+            let cmd = anthropic::CLI_BREW_INSTALL;
+            if cfg!(target_os = "macos") {
+                ui.horizontal(|ui| {
+                    ui.weak(t!("or run:"));
+                    ui.label(RichText::new(cmd).monospace());
+                    if ui
+                        .small_button(icons::COPY)
+                        .on_hover_text(t!("Copy"))
+                        .clicked()
+                    {
+                        ui.ctx().copy_text(cmd.into());
+                    }
+                });
+            }
         }
         Some(cli::Status::SignedOut) => {
             ui.horizontal(|ui| {
@@ -627,6 +691,42 @@ fn openai_setup(ui: &mut egui::Ui, p: &mut AiPrefs, models: &[String]) {
     );
 }
 
+fn gemini_setup(ui: &mut egui::Ui, p: &mut AiPrefs, models: &[String]) {
+    egui::Grid::new("ai-gemini")
+        .num_columns(2)
+        .spacing([16.0, 10.0])
+        .show(ui, |ui| {
+            ui.label(t!("API key"));
+            ui.horizontal(|ui| {
+                ui.add(
+                    egui::TextEdit::singleline(&mut p.gemini_key)
+                        .password(true)
+                        .hint_text("AIza…")
+                        .desired_width(300.0),
+                );
+                if ui
+                    .button(icons::text(icons::ARROW_SQUARE_OUT, t!("Create a key")))
+                    .on_hover_text(GEMINI_KEYS_PAGE)
+                    .clicked()
+                {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(GEMINI_KEYS_PAGE));
+                }
+            });
+            ui.end_row();
+            ui.label(t!("Model"));
+            model_field(ui, &mut p.gemini_model, models, t!("test to list"));
+            ui.end_row();
+        });
+    ui.add(
+        egui::Label::new(
+            RichText::new(t!("Keys from Google AI Studio have a free tier. To use a Google account subscription, choose CLI > Gemini CLI."))
+                .weak()
+                .size(11.0),
+        )
+        .wrap(),
+    );
+}
+
 fn local_setup(ui: &mut egui::Ui, p: &mut AiPrefs, models: &[String]) {
     ui.horizontal(|ui| {
         ui.selectable_value(&mut p.provider, AiProvider::Ollama, "Ollama");
@@ -686,7 +786,7 @@ fn cli_setup(ui: &mut egui::Ui, p: &mut AiPrefs) {
                 );
                 ui.horizontal(|ui| {
                     ui.weak(t!("Examples:"));
-                    for example in ["claude -p", "codex exec -", "ollama run llama3.1"] {
+                    for example in ["claude -p", "codex exec -", "gemini", "ollama run llama3.1"] {
                         if ui.small_button(example).clicked() {
                             p.command = example.into();
                         }

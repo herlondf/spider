@@ -47,7 +47,10 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Undo: {} (Ctrl+Z)", "Desfazer: {} (Ctrl+Z)"),
     ("Settings (Ctrl+,)", "Configurações (Ctrl+,)"),
-    ("Command palette (Ctrl+P)", "Paleta de comandos (Ctrl+P)"),
+    (
+        "Command palette (Ctrl+Shift+P)",
+        "Paleta de comandos (Ctrl+Shift+P)",
+    ),
     ("Close (Ctrl+W)", "Fechar (Ctrl+W)"),
     ("(+{} queued)", "(+{} na fila)"),
     ("Copy", "Copiar"),

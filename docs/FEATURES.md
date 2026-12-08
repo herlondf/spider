@@ -397,7 +397,7 @@ The complete list. For an overview, see the [README](../README.md).
 - **Preferences**: global git identity, git executable and verbose git output,
   code font and size, tab width, relative/absolute/long dates, system accent
   color, toolbar buttons, branch name space replacement, default merge type.
-- **Command palette** (Ctrl+P): commands, branches to check out (local and
+- **Command palette** (Ctrl+Shift+P): commands, branches to check out (local and
   remote), pinned refs, files (opens their history), tabs, "Create pull
   request", "Add worktree" and custom commands, grouped by kind with an icon
   and their shortcuts, matched characters highlighted, recently used entries
@@ -508,7 +508,7 @@ in Settings > Shortcuts. Defaults:
 
 | Action | Shortcut |
 |---|---|
-| Command palette | Ctrl+P or Ctrl+Shift+P |
+| Command palette | Ctrl+Shift+P or Ctrl+P |
 | Open repository | Ctrl+O |
 | Settings | Ctrl+, |
 | Refresh | F5 or Ctrl+R |

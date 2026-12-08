@@ -16,7 +16,9 @@ use spider_core::secrets::{self, Allowlist, Scanner};
 use spider_core::{Oid, short};
 
 use crate::command::Op;
-use crate::commit_prefs::{AiEffort, AiPrefs, AiProvider, AnthropicAuth, OPENAI_PLATFORM_URL};
+use crate::commit_prefs::{
+    AiEffort, AiPrefs, AiProvider, AnthropicAuth, GEMINI_URL, OPENAI_PLATFORM_URL,
+};
 use crate::icons;
 use crate::jobs::{JobOutput, JobResult, Refresh};
 use crate::settings::Settings;
@@ -61,6 +63,11 @@ pub fn provider(p: &AiPrefs) -> Provider {
             url: OPENAI_PLATFORM_URL.into(),
             key: p.openai_platform_key.clone(),
             model: p.openai_platform_model.clone(),
+        },
+        AiProvider::Gemini => Provider::OpenAi {
+            url: GEMINI_URL.into(),
+            key: p.gemini_key.clone(),
+            model: p.gemini_model.clone(),
         },
         AiProvider::Anthropic => Provider::Anthropic {
             url: ai::anthropic::DEFAULT_URL.into(),

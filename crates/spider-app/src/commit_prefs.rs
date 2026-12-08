@@ -94,12 +94,16 @@ pub enum AiProvider {
     Anthropic,
     /// OpenAI's API with a key.
     OpenAiPlatform,
+    /// Google's Gemini API with a key (its OpenAI-compatible endpoint).
+    Gemini,
 }
 
 pub const DEFAULT_OLLAMA_URL: &str = "http://localhost:11434";
 pub const DEFAULT_OPENAI_URL: &str = "http://localhost:1234/v1";
 pub const OPENAI_PLATFORM_URL: &str = "https://api.openai.com/v1";
 pub const OPENAI_KEYS_PAGE: &str = "https://platform.openai.com/api-keys";
+pub const GEMINI_URL: &str = "https://generativelanguage.googleapis.com/v1beta/openai";
+pub const GEMINI_KEYS_PAGE: &str = "https://aistudio.google.com/apikey";
 
 /// How Spider signs in to Anthropic.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -145,6 +149,9 @@ pub struct AiPrefs {
     /// Key and model for OpenAI's own API.
     pub openai_platform_key: String,
     pub openai_platform_model: String,
+    /// Key and model for Google's Gemini API.
+    pub gemini_key: String,
+    pub gemini_model: String,
     /// Most context sent with one request, in KB.
     pub max_kb: u32,
     /// The assistant's suggestions (Settings > AI > Routines).
@@ -170,6 +177,8 @@ impl Default for AiPrefs {
             ant_path: String::new(),
             openai_platform_key: String::new(),
             openai_platform_model: String::new(),
+            gemini_key: String::new(),
+            gemini_model: String::new(),
             max_kb: 48,
             routines: Default::default(),
         }

@@ -994,7 +994,7 @@ impl SpiderApp {
                 if toolbar::icon_button(ui, icons::SETTINGS, t!("Settings (Ctrl+,)")).clicked() {
                     cmds.push(Command::ShowSettings);
                 }
-                let tip = t!("Command palette (Ctrl+P)");
+                let tip = t!("Command palette (Ctrl+Shift+P)");
                 if toolbar::icon_button(ui, icons::COMMAND_PALETTE, tip).clicked() {
                     cmds.push(Command::ShowPalette);
                 }
