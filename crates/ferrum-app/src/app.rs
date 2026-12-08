@@ -66,7 +66,7 @@ pub struct FerrumApp {
 /// `dialog:fetch|pull|push-many|push-tags|track|remote`,
 /// `select:unstaged:PATH`, `select:staged:PATH`, `search:TEXT`,
 /// `sidebar:open:KEY|pin:REF|filter:TEXT|focus|drop:SRC>DST` (see `sidebar::dev_step`),
-/// `activity`, `fetch`, `stats`, `collapse-all`, `vertical`,
+/// `activity`, `fetch`, `stats`, `hooks[:NAME]`, `intent[:BRANCH]`, `collapse-all`, `vertical`,
 /// `graph:reflog|first-parent|topo|no-remotes|only=REF|hide=REF`,
 /// `local:tree|flat|combined|amend|templates|msg=TEXT` (local changes view),
 /// `diff:OPTS` (see `diff_prefs::dev_step`), `details:STEP` (see `details::dev_step`),
@@ -133,6 +133,19 @@ fn startup_commands(spec: &str, tabs: &[RepoTab]) -> Vec<Command> {
             "update" => out.push(Command::DevStep(DevStep::Update(arg.into()))),
             "fetch" => out.push(Command::Run(Op::Fetch { remote: None })),
             "stats" => out.push(history_options::cmd(|t, _| crate::ui::stats::open(t))),
+            // hooks[:NAME], intent[:BRANCH]
+            "hooks" => {
+                let arg = arg.to_owned();
+                out.push(history_options::cmd(move |t, _| {
+                    crate::ui::hooks::dev_step(t, &arg)
+                }));
+            }
+            "intent" => {
+                let arg = arg.to_owned();
+                out.push(history_options::cmd(move |t, _| {
+                    crate::ui::intent::dev_step(t, &arg)
+                }));
+            }
             "collapse-all" => out.push(history_options::cmd(|t, _| {
                 history_model::set_all_collapsed(t, true)
             })),
@@ -1096,6 +1109,7 @@ impl eframe::App for FerrumApp {
                     }
                     egui::CentralPanel::default_margins().show(ui, |ui| {
                         history::search_bar(ui, tab, settings, &mut cmds);
+                        crate::ui::intent::card(ui, tab);
                         history::commit_list(ui, tab, settings, &mut cmds);
                     });
                     history_options::windows(&ctx, tab, &mut cmds);
@@ -1134,6 +1148,8 @@ impl eframe::App for FerrumApp {
                 rebase::show(&ctx, tab, &mut cmds);
             }
             details::windows(&ctx, tab, &mut settings.details, &mut cmds);
+            crate::ui::hooks::window(&ctx, tab, &mut cmds);
+            crate::ui::intent::window(&ctx, tab);
             focus::paint(&ctx, tab);
         }
 

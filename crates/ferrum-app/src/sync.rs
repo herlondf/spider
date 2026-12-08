@@ -27,6 +27,8 @@ pub struct SyncSettings {
     pub push_follow_tags: bool,
     /// Remotes left out of the automatic fetch, per repository.
     pub no_auto_fetch: BTreeMap<String, BTreeSet<String>>,
+    /// The automatic fetch also fetches branch intents (see `ui::intent`).
+    pub fetch_intents: bool,
 }
 
 impl Default for SyncSettings {
@@ -39,6 +41,7 @@ impl Default for SyncSettings {
             pull_autostash: false,
             push_follow_tags: false,
             no_auto_fetch: BTreeMap::new(),
+            fetch_intents: false,
         }
     }
 }
@@ -138,7 +141,12 @@ pub fn auto_fetch(tabs: &mut [RepoTab], s: &SyncSettings, ctx: &egui::Context) {
                 prune: true,
                 tags: s.fetch_tags,
             };
-            tab.run_background(Op::FetchWith(opts), ctx)
+            let op = if s.fetch_intents {
+                Op::Intent(crate::ui::intent::IntentOp::AutoFetch(opts))
+            } else {
+                Op::FetchWith(opts)
+            };
+            tab.run_background(op, ctx)
         };
         // Busy: try again shortly, never on top of the running operation.
         let next = now

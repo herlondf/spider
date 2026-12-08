@@ -111,6 +111,17 @@ pub fn show(
             ui.weak(t!(
                 "Fills an empty commit message (git config commit.template)."
             ));
+            ui.add_space(8.0);
+            ui.strong(t!("Git hooks"));
+            let mut hooks = false;
+            ui.horizontal(|ui| {
+                ui.label(t!("Scripts git runs before commits, pushes…"));
+                hooks = ui.button(t!("Edit hooks…")).clicked();
+            });
+            if hooks {
+                cmds.push(crate::ui::hooks::open_command());
+                return false;
+            }
             match buttons(ui, &t!("Save"), true, false, enter) {
                 Some(true) => {
                     let c = RepoConfig {

@@ -233,6 +233,18 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   time on older git); Push stack (force with lease); Create pull/merge requests
   for the stack, each based on the branch below and linking the others in its
   description; add a branch on top or insert one in the middle.
+- **Branch intent**: a Markdown plan per branch (goal, checklist, out of
+  scope), written in an editor with a live preview (branch menu > Intent,
+  Repository > Branch intents, palette). It is kept in git notes
+  (`refs/notes/ferrum-intent`), attached to an object named after the branch,
+  so it follows the branch through new commits, amends and rebases; renaming
+  the branch moves it and deleting the branch removes it. The current branch's
+  plan shows above the history with its checklist (tick items there) and
+  progress; branches with a plan get a flag in the sidebar and the plan in
+  their tooltip. "Create pull request" starts the description with it and
+  "Write with AI" uses it as context. Push intents to / fetch intents from a
+  remote (merged with `git notes merge -s union`), optionally with every
+  automatic fetch (Settings > General).
 - **Absorb** (Changes view, Repository menu, palette): each hunk of the local
   changes goes as a `fixup!` commit into the commit of the branch that last
   touched its lines (split per line when a hunk replaces lines of several
@@ -366,6 +378,20 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   git-flow AVH), start and finish features, releases and hotfixes (no-ff,
   tag with a message, merge back into develop, delete the branch, push), and
   remove the settings. Flow branches get "Finish…" in their sidebar menu.
+- **Git hooks editor** (Repository > Git hooks…, Repository settings, palette):
+  every hook git knows in the real hooks folder (`core.hooksPath` and
+  worktrees respected) with its state (active, off, only git's sample, not
+  set); create one from a template (block commits on main, Conventional
+  Commits message, `cargo fmt --check`, `npm test` before pushing, conflict
+  markers, issue number from the branch name) or from git's sample; edit with
+  syntax colors; turn on and off (executable bit on Unix, `NAME.disabled` on
+  Windows); delete with confirmation. The old text of a replaced or deleted
+  hook is copied to `.git/ferrum/hook-backups/` and can be restored from
+  "Earlier versions". "Run now" runs it as git would (`git hook run`, with a
+  test message file for `commit-msg`), with its output in the window and the
+  Activity window, after a restore point. Hooks managed by husky, lefthook,
+  pre-commit or a versioned `core.hooksPath` folder show a warning and are
+  read-only until "Edit anyway".
 - **Bisect**: start from a commit's menu (or two selected commits), mark
   commits good / bad / skipped from the history menu or the banner; marked
   commits are colored in the graph, and the banner shows the commit being

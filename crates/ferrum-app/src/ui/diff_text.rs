@@ -45,6 +45,13 @@ pub fn syntax_for(path: &str) -> Option<&'static SyntaxReference> {
         .filter(|s| s.name != "Plain Text")
 }
 
+/// The syntax for a script from its first line (`#!/bin/sh`), if known.
+pub fn syntax_for_first_line(line: &str) -> Option<&'static SyntaxReference> {
+    SYNTAXES
+        .find_syntax_by_first_line(line)
+        .filter(|s| s.name != "Plain Text")
+}
+
 /// Colored ranges of one line: (byte range, color).
 pub type Spans = Vec<(Range<usize>, Color32)>;
 

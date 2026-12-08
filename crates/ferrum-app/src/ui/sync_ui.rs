@@ -213,4 +213,11 @@ pub fn settings_section(ui: &mut egui::Ui, s: &mut SyncSettings) {
         &mut s.push_follow_tags,
         t!("Push annotated tags with the branch"),
     );
+    ui.checkbox(
+        &mut s.fetch_intents,
+        t!("Fetch branch intents with the automatic fetch"),
+    )
+    .on_hover_text(t!(
+        "Merges the plans other people pushed for their branches (git notes)."
+    ));
 }
