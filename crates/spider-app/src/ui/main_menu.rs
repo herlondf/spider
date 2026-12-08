@@ -410,6 +410,10 @@ fn view(ui: &mut egui::Ui, bar: &mut Bar, cmds: &mut Commands) {
         if check(ui, t.terminal.open, t!("Terminal"), key, true) {
             cmds.push(Command::Terminal(crate::terminal::TerminalCmd::Toggle));
         }
+        let key = keymap::text(Action::ToggleAssistant);
+        if check(ui, t.assistant.open, t!("AI assistant"), key, true) {
+            cmds.push(Command::Assistant(crate::assistant::AssistantCmd::Toggle));
+        }
         action(
             ui,
             t!("Only the current branch"),

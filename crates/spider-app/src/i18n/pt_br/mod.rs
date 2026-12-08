@@ -4,6 +4,7 @@
 
 mod activity;
 mod ai;
+mod assistant;
 mod commands;
 mod common;
 mod details;
@@ -40,6 +41,7 @@ mod visual;
 pub static TABLES: &[&[(&str, &str)]] = &[
     activity::T,
     ai::T,
+    assistant::T,
     commands::T,
     common::T,
     details::T,

@@ -57,6 +57,7 @@ pub fn show(
                 cmds.push(Command::ShowActivity);
             }
             let Some(tab) = tab else { return };
+            assistant(ui, tab, cmds);
             identity(ui, tab, cmds);
             last_fetch(ui, tab);
             if tab.uses_lfs {
@@ -248,4 +249,38 @@ fn fetch_time(ui: &egui::Ui, git_dir: &Path) -> Option<SystemTime> {
         .ok();
     ui.data_mut(|d| d.insert_temp::<Cached>(id, (Instant::now(), at)));
     at
+}
+
+/// The AI assistant button, with the count of suggestions and approvals
+/// waiting.
+fn assistant(ui: &mut egui::Ui, tab: &RepoTab, cmds: &mut Commands) {
+    let n = tab.assistant.badge;
+    let label = if n > 0 {
+        format!("{} {n}", icons::ROBOT)
+    } else {
+        icons::ROBOT.to_owned()
+    };
+    let text = if n > 0 {
+        small(label).color(ui.visuals().selection.bg_fill)
+    } else {
+        small(label)
+    };
+    let hover = if n > 0 {
+        t!("AI assistant: {} suggestions or approvals waiting", n)
+    } else {
+        t!("AI assistant")
+    };
+    let key = crate::keymap::text(crate::keymap::Action::ToggleAssistant);
+    let hover = if key.is_empty() {
+        hover
+    } else {
+        format!("{hover} ({key})")
+    };
+    if ui
+        .add(flat(text).selected(tab.assistant.open))
+        .on_hover_text(hover)
+        .clicked()
+    {
+        cmds.push(Command::Assistant(crate::assistant::AssistantCmd::Toggle));
+    }
 }

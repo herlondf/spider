@@ -75,6 +75,7 @@ actions! {
     Timeline = "operation_timeline", t!("Operation timeline (restore points)"), ["Mod+Alt+Z"];
     Terminal = "open_terminal", t!("Open in terminal"), ["Mod+Alt+T"];
     ToggleTerminal = "toggle_terminal", t!("Show / hide the built-in terminal"), ["Mod+Backtick", "Mod+J"];
+    ToggleAssistant = "toggle_assistant", t!("Show / hide the AI assistant"), ["Mod+Shift+I"];
     FileManager = "open_file_manager", t!("Show in file manager"), ["Mod+Alt+O"];
     CloseTab = "close_tab", t!("Close tab"), ["Mod+W"];
     NewTab = "new_tab", t!("New tab (Repository Manager)"), ["Mod+T"];

@@ -75,6 +75,23 @@ pub struct LoginForm {
     gh: Option<(String, Option<String>)>,
 }
 
+/// The new pull request dialog with the assistant's title and description
+/// (the user still reviews it and presses Create).
+pub fn new_pull_request_with(tab: &RepoTab, branch: &str, title: &str, body: &str) -> ForgeDialog {
+    let mut d = new_pull_request(tab, branch);
+    if let ForgeDialog::NewPullRequest(f) = &mut d {
+        if !title.trim().is_empty() {
+            f.title = title.trim().to_owned();
+            f.auto_title.clear();
+        }
+        if !body.trim().is_empty() {
+            f.body = body.to_owned();
+            f.template = None;
+        }
+    }
+    d
+}
+
 pub fn new_pull_request(tab: &RepoTab, branch: &str) -> ForgeDialog {
     let remote = hosted_remote(tab);
     let targets: Vec<String> = tab

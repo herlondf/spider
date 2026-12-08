@@ -372,6 +372,12 @@ pub enum AiOp {
         secrets: secrets::Config,
         allow: Allowlist,
     },
+    /// A git command the assistant asked for and the user approved (see
+    /// `assistant.rs`). Its output (or error) goes to `slot` for the model.
+    Git {
+        args: Vec<String>,
+        slot: crate::assistant::Slot,
+    },
 }
 
 impl AiOp {
@@ -384,6 +390,10 @@ impl AiOp {
                     .count();
                 t!("Split the changes into {} commits", n)
             }
+            AiOp::Git { args, .. } => t!(
+                "Assistant: {}",
+                spider_core::agent::classify::command_line(args)
+            ),
         }
     }
 
@@ -399,6 +409,21 @@ impl AiOp {
 
     pub fn run(&self, git: &Git, progress: &dyn Fn(&str)) -> spider_core::Result<()> {
         match self {
+            AiOp::Git { args, slot } => {
+                let parts: Vec<&str> = args.iter().map(String::as_str).collect();
+                // Git reports most of what it did on standard error.
+                let mut said = String::new();
+                let result = git.run_streaming(&parts, |l| {
+                    progress(l);
+                    said.push_str(l);
+                    said.push('\n');
+                });
+                slot.set(match &result {
+                    Ok(out) => Ok(format!("{out}{said}")),
+                    Err(e) => Err(e.to_string()),
+                });
+                result.map(drop)
+            }
             AiOp::Split {
                 changes,
                 groups,
@@ -427,6 +452,10 @@ impl AiOp {
 
     /// Undo: back to the commit it started from, changes kept.
     pub fn undo(&self, tab: &RepoTab) -> Option<UndoEntry> {
+        if let AiOp::Git { .. } = self {
+            // The restore point taken before it is the way back.
+            return None;
+        }
         Some(UndoEntry {
             label: self.label(),
             ops: vec![Op::Reset {
