@@ -57,6 +57,10 @@ jobs:
           - { os: windows-latest, name: windows-x86_64 }
           - { os: macos-latest, name: macos-universal }
     runs-on: ${{ matrix.os }}
+    env:
+      # The Google OAuth client for sign-in and sync (docs/google-sync.md).
+      SPIDER_GOOGLE_CLIENT_ID: ${{ secrets.SPIDER_GOOGLE_CLIENT_ID }}
+      SPIDER_GOOGLE_CLIENT_SECRET: ${{ secrets.SPIDER_GOOGLE_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
