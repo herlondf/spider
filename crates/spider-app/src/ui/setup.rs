@@ -644,7 +644,12 @@ fn done(ui: &mut egui::Ui, w: &mut Wizard, settings: &mut Settings) {
         .num_columns(2)
         .spacing([16.0, 6.0])
         .show(ui, |ui| {
-            for a in [Action::Palette, Action::ToggleTerminal, Action::Settings] {
+            for a in [
+                Action::Palette,
+                Action::ToggleTerminal,
+                Action::ToggleAssistant,
+                Action::Settings,
+            ] {
                 ui.label(RichText::new(crate::keymap::text(a)).monospace());
                 ui.label(a.label());
                 ui.end_row();
