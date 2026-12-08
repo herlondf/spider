@@ -374,9 +374,47 @@ fn cards(ui: &mut egui::Ui, a: &mut TabAssistant, cmds: &mut Commands) {
             if card.waiting() {
                 ui.label(theme::strong(t!("Run this command?")));
             }
-            ui.add(egui::Label::new(RichText::new(card.command()).monospace()).wrap());
-            if !card.reason.is_empty() {
-                ui.add(egui::Label::new(RichText::new(&card.reason).weak()).wrap());
+            // Why the assistant wants it, then what git does with it.
+            if card.reason.is_empty() {
+                ui.label(
+                    RichText::new(t!("The assistant gave no reason."))
+                        .weak()
+                        .italics(),
+                );
+            } else {
+                ui.add(egui::Label::new(&card.reason).wrap());
+            }
+            if let Some(what) = card.what_it_does() {
+                ui.add(
+                    egui::Label::new(RichText::new(icons::text(icons::INFO, what)).weak().small())
+                        .wrap(),
+                );
+            }
+            ui.add_space(theme::SPACE_XS);
+            // Long commands scroll inside their box instead of growing the card.
+            let command = card.command();
+            egui::Frame::new()
+                .fill(ui.visuals().extreme_bg_color)
+                .corner_radius(theme::RADIUS)
+                .inner_margin(egui::Margin::symmetric(8, 6))
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    egui::ScrollArea::vertical()
+                        .id_salt(("assistant-command", i))
+                        .max_height(140.0)
+                        .show(ui, |ui| {
+                            ui.add(
+                                egui::Label::new(RichText::new(&command).monospace())
+                                    .wrap()
+                                    .selectable(true),
+                            );
+                        });
+                });
+            if ui
+                .small_button(icons::text(icons::COPY, t!("Copy command")))
+                .clicked()
+            {
+                ui.ctx().copy_text(command.clone());
             }
             match &card.state {
                 CardState::Waiting => {

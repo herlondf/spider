@@ -213,3 +213,12 @@ fn routine_suggestions_show_and_can_be_dismissed() {
             .ends_with("merged:old-work")
     );
 }
+
+#[test]
+fn a_change_card_shows_git_once_and_what_it_does() {
+    let mut a = crate::assistant::TabAssistant::default();
+    a.propose(vec!["log".into(), "--oneline".into()], "why".into());
+    let card = a.cards.last().unwrap();
+    assert_eq!(card.command(), "git log --oneline");
+    assert_eq!(card.what_it_does().as_deref(), Some("Shows the commit history."));
+}

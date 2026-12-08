@@ -97,6 +97,17 @@ impl SpiderApp {
                 a.open = true;
                 a.focus_input = true;
             }
+            AssistantCmd::DevCard { args, run } => {
+                a.open = true;
+                a.propose(
+                    args,
+                    "Show the history of every branch with the graph, to see where the feature branches split.".into(),
+                );
+                let last = a.cards.len() - 1;
+                if run && let Some(op) = tab.assistant.approve(last) {
+                    tab.run(op, ctx);
+                }
+            }
             AssistantCmd::Ask(text) => {
                 a.open = true;
                 a.input = text;

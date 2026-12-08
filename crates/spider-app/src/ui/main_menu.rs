@@ -451,42 +451,10 @@ fn repository(ui: &mut egui::Ui, bar: &Bar, cmds: &mut Commands) {
         action(ui, t!("Open repository…"), Action::OpenRepo, true);
         return;
     };
+    // Fetch, pull, push, new branch, stash and pop are on the toolbar.
     ui.add_enabled_ui(!t.busy(), |ui| {
-        action(ui, "Fetch".into(), Action::Fetch, true);
-        command(ui, t!("Fetch with options…"), true, cmds, || {
-            Command::Dialog(Dialog::Sync(crate::ui::sync_dialogs::fetch(t, None)))
-        });
-        action(ui, "Pull".into(), Action::Pull, true);
-        command(ui, t!("Pull with options…"), true, cmds, || {
-            Command::Dialog(Dialog::pull(t))
-        });
-        action(ui, t!("Push…"), Action::Push, t.head.is_some());
-        command(ui, t!("Push tags…"), true, cmds, || {
-            Command::Dialog(Dialog::Sync(crate::ui::sync_dialogs::push_tags(t, &[])))
-        });
-        ui.separator();
-        action(ui, t!("New branch…"), Action::NewBranch, true);
         action(ui, t!("New tag…"), Action::NewTag, true);
         action(ui, t!("Check out branch…"), Action::QuickCheckout, true);
-        let dirty = !t.status.is_empty();
-        action(ui, t!("Stash changes…"), Action::Stash, dirty);
-        command(ui, t!("Quick stash"), dirty, cmds, || {
-            Command::Run(crate::ui::ref_dialogs::quick_stash())
-        });
-        let latest = t.stashes.first();
-        command(
-            ui,
-            t!("Pop the latest stash"),
-            latest.is_some(),
-            cmds,
-            || {
-                Command::Run(Op::StashApply {
-                    stash: latest.cloned().expect("enabled only with a stash"),
-                    pop: true,
-                })
-            },
-        );
-        ui.separator();
         let rebase = t!("Interactive rebase of the last 10 commits…");
         command(ui, rebase, t.head_oid.is_some(), cmds, || {
             Command::PlanRebase(t.repo.resolve("HEAD~10").ok())
@@ -531,9 +499,8 @@ fn repository(ui: &mut egui::Ui, bar: &Bar, cmds: &mut Commands) {
     command(ui, t!("Repository settings…"), true, cmds, || {
         Command::Repos(RepoCmd::Settings)
     });
+    // The terminal and the file manager are on the toolbar.
     ui.separator();
-    action(ui, t!("Open in terminal"), Action::Terminal, true);
-    action(ui, t!("Show in file manager"), Action::FileManager, true);
     command(ui, t!("Open in editor"), true, cmds, || {
         Command::External(crate::external::Launch::Editor {
             path: t.path().into(),

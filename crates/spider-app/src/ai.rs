@@ -397,10 +397,17 @@ impl AiOp {
                     .count();
                 t!("Split the changes into {} commits", n)
             }
-            AiOp::Git { args, .. } => t!(
-                "Assistant: {}",
-                spider_core::agent::classify::command_line(args)
-            ),
+            AiOp::Git { args, .. } => {
+                // Short: it shows in toasts and in the status bar.
+                let line = spider_core::agent::classify::command_line(args);
+                let short: String = line.chars().take(60).collect();
+                let short = if short.len() < line.len() {
+                    format!("{}…", short.trim_end())
+                } else {
+                    short
+                };
+                t!("Assistant: {}", short)
+            }
         }
     }
 

@@ -47,6 +47,92 @@ pub static T: &[(&str, &str)] = &[
     // Approval cards.
     ("Run this command?", "Executar este comando?"),
     (
+        "Applies a patch to the files.",
+        "Aplica um patch nos arquivos.",
+    ),
+    (
+        "Cleans up and packs the repository's storage.",
+        "Limpa e compacta o armazenamento do repositório.",
+    ),
+    (
+        "Copies commits onto the current branch.",
+        "Copia commits para a branch atual.",
+    ),
+    ("Copy command", "Copiar comando"),
+    (
+        "Downloads and joins the remote's changes into the current branch.",
+        "Baixa e junta as mudanças do remoto na branch atual.",
+    ),
+    (
+        "Downloads new commits from a remote without changing your branches.",
+        "Baixa os commits novos de um remoto sem mudar suas branches.",
+    ),
+    (
+        "Joins another branch into the current one.",
+        "Junta outra branch na atual.",
+    ),
+    (
+        "Lists or changes the remotes.",
+        "Lista ou altera os remotos.",
+    ),
+    (
+        "Lists, adds or removes working folders of the repository.",
+        "Lista, adiciona ou remove pastas de trabalho (worktrees) do repositório.",
+    ),
+    (
+        "Lists, creates or deletes tags.",
+        "Lista, cria ou apaga tags.",
+    ),
+    (
+        "Lists, creates, renames or deletes branches.",
+        "Lista, cria, renomeia ou apaga branches.",
+    ),
+    (
+        "Makes a new commit that undoes an earlier one.",
+        "Cria um commit novo que desfaz um anterior.",
+    ),
+    ("Moves or renames a file.", "Move ou renomeia um arquivo."),
+    (
+        "Moves the current branch to another commit.",
+        "Move a branch atual para outro commit.",
+    ),
+    (
+        "Puts local changes aside, or brings them back.",
+        "Guarda as alterações locais de lado, ou as traz de volta.",
+    ),
+    (
+        "Removes files from the repository.",
+        "Remove arquivos do repositório.",
+    ),
+    (
+        "Replays commits on top of another base (rewrites them).",
+        "Refaz commits sobre outra base (reescrevendo-os).",
+    ),
+    (
+        "Restores files from a commit or from the index.",
+        "Restaura arquivos de um commit ou do índice.",
+    ),
+    (
+        "Sends your commits to the remote.",
+        "Envia seus commits para o remoto.",
+    ),
+    (
+        "Shows the commit history.",
+        "Mostra o histórico de commits.",
+    ),
+    (
+        "Stages files for the next commit.",
+        "Prepara arquivos para o próximo commit.",
+    ),
+    (
+        "Switches to another branch or commit.",
+        "Muda para outra branch ou commit.",
+    ),
+    (
+        "The assistant gave no reason.",
+        "O assistente não explicou o motivo.",
+    ),
+    (
         "A restore point is taken first.",
         "Um ponto de restauração é criado antes.",
     ),

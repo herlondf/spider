@@ -121,6 +121,12 @@ pub enum AssistantCmd {
         branch: String,
         head: Oid,
     },
+    /// Dev step `assistant-card:ARGS` (and `assistant-run`): a change card,
+    /// approved right away with `run`.
+    DevCard {
+        args: Vec<String>,
+        run: bool,
+    },
 }
 
 // ----- Slot -----
@@ -216,11 +222,41 @@ pub enum CardState {
 }
 
 impl Card {
+    /// The full command line (`command_line` already starts with `git`).
     pub fn command(&self) -> String {
-        format!(
-            "git {}",
-            spider_core::agent::classify::command_line(&self.args)
-        )
+        spider_core::agent::classify::command_line(&self.args)
+    }
+
+    /// What the git subcommand does, in a few words, independent of what
+    /// the model said.
+    pub fn what_it_does(&self) -> Option<String> {
+        let sub = self.args.iter().find(|a| !a.starts_with('-'))?;
+        Some(match sub.as_str() {
+            "add" => t!("Stages files for the next commit."),
+            "am" | "apply" => t!("Applies a patch to the files."),
+            "branch" => t!("Lists, creates, renames or deletes branches."),
+            "checkout" | "switch" => t!("Switches to another branch or commit."),
+            "cherry-pick" => t!("Copies commits onto the current branch."),
+            "clean" => t!("Deletes untracked files."),
+            "commit" => t!("Records the staged changes as a new commit."),
+            "fetch" => t!("Downloads new commits from a remote without changing your branches."),
+            "gc" | "prune" => t!("Cleans up and packs the repository's storage."),
+            "log" => t!("Shows the commit history."),
+            "merge" => t!("Joins another branch into the current one."),
+            "mv" => t!("Moves or renames a file."),
+            "pull" => t!("Downloads and joins the remote's changes into the current branch."),
+            "push" => t!("Sends your commits to the remote."),
+            "rebase" => t!("Replays commits on top of another base (rewrites them)."),
+            "remote" => t!("Lists or changes the remotes."),
+            "reset" => t!("Moves the current branch to another commit."),
+            "restore" => t!("Restores files from a commit or from the index."),
+            "revert" => t!("Makes a new commit that undoes an earlier one."),
+            "rm" => t!("Removes files from the repository."),
+            "stash" => t!("Puts local changes aside, or brings them back."),
+            "tag" => t!("Lists, creates or deletes tags."),
+            "worktree" => t!("Lists, adds or removes working folders of the repository."),
+            _ => return None,
+        })
     }
 
     pub fn waiting(&self) -> bool {

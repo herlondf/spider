@@ -139,6 +139,12 @@ fn startup_commands(spec: &str, tabs: &[RepoTab]) -> Vec<Command> {
             "ai" => out.push(Command::Ai(crate::ai::AiCmd::Dev(arg.into()))),
             "terminal" => out.push(Command::Terminal(crate::terminal::TerminalCmd::Show)),
             // assistant[:MESSAGE] opens the AI assistant panel (and asks).
+            "assistant-card" | "assistant-run" => out.push(Command::Assistant(
+                crate::assistant::AssistantCmd::DevCard {
+                    args: arg.split(' ').map(str::to_owned).collect(),
+                    run: cmd == "assistant-run",
+                },
+            )),
             "assistant" if arg.is_empty() => {
                 out.push(Command::Assistant(crate::assistant::AssistantCmd::Show))
             }
