@@ -578,6 +578,9 @@ fn help(ui: &mut egui::Ui, cmds: &mut Commands) {
     command(ui, t!("Keyboard shortcuts"), true, cmds, || {
         section("shortcuts")
     });
+    command(ui, t!("Setup wizard…"), true, cmds, || {
+        Command::SetupWizard(0)
+    });
     command(ui, t!("Documentation"), true, cmds, || {
         Command::OpenUrl(format!("{url}#readme"))
     });

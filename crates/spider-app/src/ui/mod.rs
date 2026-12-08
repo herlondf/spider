@@ -77,6 +77,7 @@ pub mod repo_manager;
 pub mod safety_settings;
 pub mod secrets;
 pub mod settings;
+pub mod setup;
 pub mod shortcut_actions;
 pub mod shortcuts;
 pub mod sidebar;

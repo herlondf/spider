@@ -6,6 +6,14 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
 
 ## Features
 
+- **Setup assistant** on the first run (and in Help > Setup wizard… or the
+  palette): language, theme and density applied as you pick them, Google sign-in
+  to bring synced settings, git name and email, SSH keys, hosted accounts (the
+  GitHub CLI login is detected), AI provider and the folder with your projects,
+  then a summary with the main shortcuts. Every step can be skipped; "Finish
+  later" opens it again at the same step on the next start. Settings that
+  existed before (also those carried over from Ferrum) do not open it, a toast
+  says where it is.
 - **Look**: Spider's own dark, light and high-contrast themes (or follow the
   system), with a magenta accent (or the system accent color), rounded
   corners, accent-colored main buttons in dialogs, and Compact / Comfortable

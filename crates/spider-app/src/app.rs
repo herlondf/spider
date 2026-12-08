@@ -57,6 +57,7 @@ pub struct SpiderApp {
     ai: ai::State,
     /// Google sign-in and settings sync while the app runs.
     pub(crate) cloud: crate::cloud::Runtime,
+    pub(crate) setup: crate::ui::setup::Wizard,
 }
 
 /// Parses `SPIDER_START`, a `;`-separated list of steps used to open a specific
@@ -64,7 +65,7 @@ pub struct SpiderApp {
 /// `file:PATH`, `blame:PATH`, `file-timeline:PATH`, `lines:PATH:A-B`, `finder:TEXT`, `file-window`,
 /// `conflict:PATH`, `prs`, `rebase:N` (last N
 /// commits), `settings`, `settings:SECTION` (appearance, git, tools, shortcuts,
-/// commands...), `palette`, `palette:QUERY`, `menu:N` (main menu N),
+/// commands...), `setup[:N]` (first-run assistant), `palette`, `palette:QUERY`, `menu:N` (main menu N),
 /// `theme:light|dark`, `dialog:branch|push|stash|clone|identity|pr|login|
 /// submodule|submodule-update|lfs`,
 /// `dialog:fetch|pull|push-many|push-tags|track|remote`,
@@ -116,6 +117,8 @@ fn startup_commands(spec: &str, tabs: &[RepoTab]) -> Vec<Command> {
             "settings" if arg.is_empty() => out.push(Command::ShowSettings),
             // settings:appearance|git|tools|profiles|...
             "settings" => out.push(Command::DevStep(DevStep::SettingsSection(arg.into()))),
+            // setup[:N]: the first-run assistant at step N.
+            "setup" => out.push(Command::SetupWizard(arg.parse().unwrap_or(0))),
             "density" => out.push(Command::DevStep(DevStep::Density(match arg {
                 "compact" => crate::theme::Density::Compact,
                 _ => crate::theme::Density::Comfortable,
@@ -259,10 +262,9 @@ fn startup_commands(spec: &str, tabs: &[RepoTab]) -> Vec<Command> {
 
 impl SpiderApp {
     pub fn new(cc: &eframe::CreationContext<'_>, paths: Vec<PathBuf>) -> Self {
-        let settings: Settings = cc
-            .storage
-            .and_then(|s| eframe::get_value(s, STORAGE_KEY))
-            .unwrap_or_default();
+        let loaded: Option<Settings> = cc.storage.and_then(|s| eframe::get_value(s, STORAGE_KEY));
+        let first_run = loaded.is_none();
+        let settings = loaded.unwrap_or_default();
         let screenshot = std::env::var_os("SPIDER_SCREENSHOT").map(|p| (PathBuf::from(p), 0));
         let mut app = Self {
             tabs: Vec::new(),
@@ -284,7 +286,19 @@ impl SpiderApp {
             safety: Default::default(),
             ai: Default::default(),
             cloud: Default::default(),
+            setup: Default::default(),
         };
+        // Tests and screenshot runs open it only when asked.
+        let automatic = app.screenshot.is_none() && !cfg!(test);
+        match crate::ui::setup::on_start(&mut app.settings.setup, !first_run, automatic) {
+            crate::ui::setup::Start::Open => app.setup.open_at(app.settings.setup.step),
+            crate::ui::setup::Start::Hint => app.toasts.push(
+                crate::ui::toasts::Kind::Info,
+                t!("New: a setup assistant in Help > Setup wizard…"),
+                None,
+            ),
+            crate::ui::setup::Start::Nothing => {}
+        }
         // Repositories given on the command line replace the saved session.
         let (to_open, active) = if paths.is_empty() {
             (app.settings.open_repos.clone(), app.settings.active_repo)
@@ -808,6 +822,7 @@ impl SpiderApp {
             }
             Command::OpenUrl(url) => ctx.open_url(egui::OpenUrl::new_tab(url)),
             Command::ShowSettings => self.settings_window.open = true,
+            Command::SetupWizard(step) => self.setup.open_at(step),
             Command::ShowPalette => self.palette.toggle(),
             Command::ShowActivity => self.bg.activity.toggle(),
             Command::CancelJob => match self.tabs.get_mut(self.active) {
@@ -1175,6 +1190,13 @@ impl eframe::App for SpiderApp {
             focus::paint(&ctx, tab);
         }
 
+        crate::ui::setup::show(
+            &ctx,
+            &mut self.setup,
+            &mut self.settings,
+            &self.cloud,
+            &mut cmds,
+        );
         self.main_dialog(&ctx, &mut cmds);
         settings_ui::show(
             &ctx,
