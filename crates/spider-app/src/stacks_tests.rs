@@ -35,8 +35,17 @@ fn wait_for(h: &mut Harness<'_, SpiderApp>, text: &str) {
         }
         std::thread::sleep(Duration::from_millis(10));
     }
-    let last = h.state().tabs[0].message.as_ref().map(|m| m.text.clone());
-    panic!("{text:?} never appeared (last message: {last:?})");
+    let tab = &h.state().tabs[0];
+    let last = tab.message.as_ref().map(|m| m.text.clone());
+    let job = tab.job.as_ref().map(|j| j.label.clone());
+    let p = tab.path().to_path_buf();
+    let rebase = git(&p, &["status"]);
+    let log = git(&p, &["log", "--format=%s", "-6"]);
+    panic!(
+        "{text:?} never appeared (last message: {last:?}, job: {job:?}, queued: {})\n\
+         {rebase}\n{log}",
+        tab.queue.len()
+    );
 }
 
 fn log(p: &Path, rev: &str) -> String {

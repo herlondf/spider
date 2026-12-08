@@ -85,7 +85,12 @@ fn the_panel_runs_a_shell_in_the_repository_and_keeps_the_keys() {
     h.key_press(Key::Enter);
     wait_for_line(&mut h, "before-1");
     std::thread::sleep(Duration::from_millis(300));
-    h.event(Event::Copy);
+    // Ctrl+C: the copy event elsewhere, a key on macOS (Cmd+C copies there).
+    if cfg!(target_os = "macos") {
+        h.key_press_modifiers(Modifiers::CTRL, Key::C);
+    } else {
+        h.event(Event::Copy);
+    }
     h.step();
     h.event(Event::Text("echo after-$((1+1))".into()));
     h.key_press(Key::Enter);
