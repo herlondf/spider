@@ -41,6 +41,10 @@ pub static T: &[(&str, &str)] = &[
         "O Google não permitiu acesso offline. Remova o Spider em myaccount.google.com/permissions e entre de novo.",
     ),
     ("Google sign-in: {}", "Login do Google: {}"),
+    (
+        "Google did not allow Spider to keep its settings in your Drive. Sign in again (sign out first if needed) and, on Google's page, tick the box \"See, create and delete its own configuration data in your Google Drive\".",
+        "O Google não permitiu que o Spider guardasse as configurações no seu Drive. Entre de novo (saia antes, se precisar) e, na página do Google, marque a caixa \"Ver, criar e excluir os próprios dados de configuração no Google Drive\".",
+    ),
     ("Hosted service accounts", "Contas de serviços hospedados"),
     ("How to set it up", "Como configurar"),
     ("Identity profiles", "Perfis de identidade"),

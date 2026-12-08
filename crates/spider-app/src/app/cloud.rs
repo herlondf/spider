@@ -112,6 +112,11 @@ impl SpiderApp {
     }
 
     fn cloud_error(&mut self, e: String) {
+        let e = if e == oauth::NO_DRIVE {
+            no_drive_text()
+        } else {
+            e
+        };
         if self.cloud.error.as_ref() != Some(&e) {
             self.toasts
                 .push(Kind::Error, t!("Settings sync: {}", e), None);
@@ -215,6 +220,9 @@ impl SpiderApp {
             self.cloud.login = None;
             match r {
                 Ok((tokens, user)) => self.signed_in(tokens, user),
+                Err(e) if e == oauth::NO_DRIVE => {
+                    self.toasts.push(Kind::Error, no_drive_text(), None);
+                }
                 Err(e) => {
                     if !e.contains("cancelled") {
                         self.toasts
@@ -540,4 +548,11 @@ impl SpiderApp {
             }
         }
     }
+}
+
+/// What to do when Google signed in without Drive access.
+fn no_drive_text() -> String {
+    t!(
+        "Google did not allow Spider to keep its settings in your Drive. Sign in again (sign out first if needed) and, on Google's page, tick the box \"See, create and delete its own configuration data in your Google Drive\"."
+    )
 }

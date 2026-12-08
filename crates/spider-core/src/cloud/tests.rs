@@ -427,3 +427,26 @@ fn remotes_are_recognised_in_any_form() {
         );
     }
 }
+
+#[test]
+fn sign_in_without_drive_access_is_refused_and_revoked() {
+    let server = mock::serve(|method, path| match (method, path) {
+        ("POST", "/token") => (
+            200,
+            vec![],
+            r#"{"access_token":"at","refresh_token":"rt","expires_in":3599,
+                "scope":"openid https://www.googleapis.com/auth/userinfo.email"}"#
+                .into(),
+        ),
+        ("POST", "/revoke") => (200, vec![], "{}".into()),
+        _ => (500, vec![], "{}".into()),
+    });
+    let svc = service(&server);
+    let err =
+        oauth::exchange(&svc.endpoints, &svc.client, "c", "v", "http://127.0.0.1:1").unwrap_err();
+    assert_eq!(err, oauth::NO_DRIVE);
+    assert!(
+        server.last().body.contains("token=at"),
+        "the token is revoked"
+    );
+}

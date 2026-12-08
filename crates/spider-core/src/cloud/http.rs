@@ -47,6 +47,9 @@ fn error(reply: &Reply) -> String {
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_owned();
+    if reply.status == 403 && detail.contains("insufficient authentication scopes") {
+        return super::oauth::NO_DRIVE.to_owned();
+    }
     let hint = match reply.status {
         400 | 401 if detail.contains("invalid_grant") || body.get("error").is_some() => {
             " (sign in again)"

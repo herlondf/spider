@@ -15,6 +15,11 @@ use super::http::{self, decode, encode};
 
 /// The profile and the hidden app folder of Drive, nothing else.
 pub const SCOPES: &str = "openid email profile https://www.googleapis.com/auth/drive.appdata";
+/// The scope that lets Spider keep its file in Drive.
+const DRIVE_SCOPE: &str = "https://www.googleapis.com/auth/drive.appdata";
+/// Google signed in without Drive access: the user left its box unticked on
+/// the consent page (Google lets them pick each permission).
+pub const NO_DRIVE: &str = "Google did not allow access to Spider's folder in Drive";
 
 /// The app's OAuth client ("Desktop app" in Google Cloud). Google calls
 /// the second part a secret, but a desktop app cannot keep one; the
@@ -262,7 +267,10 @@ fn reply(stream: &mut TcpStream, status: u16, text: &str) {
 }
 
 fn tokens(reply: http::Reply) -> Result<Tokens, String> {
-    let body = reply.checked()?.json()?;
+    tokens_from(&reply.checked()?.json()?)
+}
+
+fn tokens_from(body: &Value) -> Result<Tokens, String> {
     let access = body
         .get("access_token")
         .and_then(Value::as_str)
@@ -285,7 +293,7 @@ pub fn exchange(
     verifier: &str,
     redirect: &str,
 ) -> Result<Tokens, String> {
-    tokens(http::form(
+    let body = http::form(
         &ep.token,
         &[
             ("grant_type", "authorization_code"),
@@ -295,7 +303,17 @@ pub fn exchange(
             ("client_id", &client.id),
             ("client_secret", &client.secret),
         ],
-    )?)
+    )?
+    .checked()?
+    .json()?;
+    let t = tokens_from(&body)?;
+    // Google says which scopes were granted; without Drive, sync cannot work.
+    let granted = body.get("scope").and_then(Value::as_str);
+    if granted.is_some_and(|g| !g.split(' ').any(|s| s == DRIVE_SCOPE)) {
+        let _ = revoke(ep, &t.access);
+        return Err(NO_DRIVE.to_owned());
+    }
+    Ok(t)
 }
 
 /// A fresh access token from the refresh token.
