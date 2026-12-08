@@ -30,8 +30,9 @@ pub enum Install {
     WindowsInstaller(PathBuf),
     /// A `Spider.app` bundle at this path.
     MacApp(PathBuf),
-    /// Installed per user by `get.sh` (Linux) or `get.ps1` (Windows).
-    Script,
+    /// Installed per user by `get.sh` (Linux) or `get.ps1` (Windows); the
+    /// path is the program (`~/.local/bin/spider`, `%LOCALAPPDATA%\Spider\spider.exe`).
+    Script(PathBuf),
     /// Updated by something else; the name says by what.
     Managed(&'static str),
 }
@@ -49,7 +50,11 @@ impl Install {
 
     /// Whether Spider can install the update by itself.
     pub fn can_update(&self) -> bool {
-        !matches!(self, Install::Managed(_) | Install::Script)
+        match self {
+            Install::Managed(_) => false,
+            Install::Script(_) => asset_name(self).is_some(),
+            _ => true,
+        }
     }
 }
 
@@ -84,7 +89,7 @@ pub fn detect(exe: &Path, appimage: Option<&Path>, flatpak: bool) -> Install {
     }
     // get.sh: ~/.local/bin/spider; get.ps1: %LOCALAPPDATA%\Spider\spider.exe.
     if text.ends_with("/.local/bin/spider") || text.ends_with("/appdata/local/spider/spider.exe") {
-        return Install::Script;
+        return Install::Script(exe.to_path_buf());
     }
     if cfg!(target_os = "linux") {
         Install::Managed("your package manager")
@@ -101,16 +106,12 @@ pub fn asset_name(install: &Install) -> Option<String> {
         Install::AppImage(_) => Some(format!("spider-linux-{arch}.AppImage")),
         Install::WindowsInstaller(_) => Some(format!("spider-windows-{arch}-setup.exe")),
         Install::MacApp(_) => Some("spider-macos-universal.zip".into()),
-        Install::Managed(_) | Install::Script => None,
-    }
-}
-
-/// The command that installs or updates a `get.sh` / `get.ps1` copy.
-pub fn script_command() -> &'static str {
-    if cfg!(windows) {
-        "irm https://raw.githubusercontent.com/herlondf/spider/main/get.ps1 | iex"
-    } else {
-        "curl -fsSL https://raw.githubusercontent.com/herlondf/spider/main/get.sh | sh"
+        // The same archives get.sh and get.ps1 install from.
+        Install::Script(_) if cfg!(target_os = "linux") => {
+            Some(format!("spider-linux-{arch}.tar.gz"))
+        }
+        Install::Script(_) if cfg!(windows) => Some(format!("spider-windows-{arch}.zip")),
+        Install::Managed(_) | Install::Script(_) => None,
     }
 }
 
@@ -226,8 +227,9 @@ pub fn download(install: &Install, release: &Release, progress: &Progress) -> Re
 fn staging_dir(install: &Install) -> Result<PathBuf> {
     let dir = match install {
         Install::AppImage(p) | Install::MacApp(p) => p.parent().map(Path::to_path_buf),
+        Install::Script(exe) => exe.parent().map(Path::to_path_buf),
         Install::WindowsInstaller(_) => Some(std::env::temp_dir()),
-        Install::Managed(_) | Install::Script => None,
+        Install::Managed(_) => None,
     };
     dir.ok_or_else(|| Error::Other("no folder for the download".into()))
 }
@@ -269,7 +271,99 @@ pub fn install(install: &Install, downloaded: &Path) -> Result<Restart> {
             Ok(Restart::Program(bundle.clone()))
         }
         Install::Managed(by) => Err(Error::Other(format!("updated by {by}"))),
-        Install::Script => Err(Error::Other(format!("run again: {}", script_command()))),
+        Install::Script(exe) => {
+            replace_script_install(downloaded, exe)?;
+            Ok(Restart::Program(exe.clone()))
+        }
+    }
+}
+
+/// Unpacks the archive get.sh / get.ps1 install from and puts it in place of
+/// the running copy: on Linux its `install.sh` (program, menu entry, icon),
+/// on Windows the files of the zip, the locked `spider.exe` renamed aside
+/// first (see [`remove_leftovers`]).
+fn replace_script_install(archive: &Path, exe: &Path) -> Result<()> {
+    let dir = exe
+        .parent()
+        .ok_or_else(|| Error::Other("no folder for the program".into()))?;
+    let unpacked = dir.join(".spider-update");
+    let _ = std::fs::remove_dir_all(&unpacked);
+    std::fs::create_dir_all(&unpacked)?;
+    let result = (|| -> Result<()> {
+        // tar reads .tar.gz everywhere and .zip on Windows 10 and later.
+        let status = std::process::Command::new("tar")
+            .arg("-xf")
+            .arg(archive)
+            .arg("-C")
+            .arg(&unpacked)
+            .status()?;
+        if !status.success() {
+            return Err(Error::Other("could not unpack the update".into()));
+        }
+        if cfg!(windows) {
+            replace_files_beside(&unpacked, dir, exe)
+        } else {
+            let script = std::fs::read_dir(&unpacked)?
+                .filter_map(|e| e.ok().map(|e| e.path().join("install.sh")))
+                .find(|p| p.is_file())
+                .ok_or_else(|| Error::Other("the update holds no install.sh".into()))?;
+            let out = std::process::Command::new("bash").arg(&script).output()?;
+            if out.status.success() {
+                Ok(())
+            } else {
+                Err(Error::Other(format!(
+                    "install.sh failed: {}",
+                    String::from_utf8_lossy(&out.stderr).trim()
+                )))
+            }
+        }
+    })();
+    let _ = std::fs::remove_dir_all(&unpacked);
+    let _ = std::fs::remove_file(archive);
+    result
+}
+
+/// Copies the files of `from` into `dir`. The running program cannot be
+/// overwritten on Windows but can be renamed, so `exe` moves to `exe.old`.
+fn replace_files_beside(from: &Path, dir: &Path, exe: &Path) -> Result<()> {
+    for entry in std::fs::read_dir(from)? {
+        let path = entry?.path();
+        let Some(name) = path.file_name() else {
+            continue;
+        };
+        if !path.is_file() {
+            continue;
+        }
+        let target = dir.join(name);
+        if target == exe {
+            let old = old_copy(exe);
+            let _ = std::fs::remove_file(&old);
+            std::fs::rename(exe, &old)?;
+            if let Err(e) = std::fs::rename(&path, exe) {
+                let _ = std::fs::rename(&old, exe);
+                return Err(e.into());
+            }
+        } else {
+            std::fs::copy(&path, &target)?;
+        }
+    }
+    Ok(())
+}
+
+fn old_copy(exe: &Path) -> PathBuf {
+    let mut old = exe.as_os_str().to_owned();
+    old.push(".old");
+    PathBuf::from(old)
+}
+
+/// Removes what an update left next to the program (`spider.exe.old` on
+/// Windows, which stays locked until the old copy exits). Called at start.
+pub fn remove_leftovers() {
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = std::fs::remove_file(old_copy(&exe));
+        if let Some(dir) = exe.parent() {
+            let _ = std::fs::remove_dir_all(dir.join(".spider-update"));
+        }
     }
 }
 
@@ -371,10 +465,14 @@ mod tests {
         assert_eq!(detect(scoop, None, false), Install::Managed("Scoop"));
 
         let local = Path::new("/home/me/.local/bin/spider");
-        assert_eq!(detect(local, None, false), Install::Script);
+        assert_eq!(detect(local, None, false), Install::Script(local.into()));
         let get = Path::new("C:\\Users\\me\\AppData\\Local\\Spider\\spider.exe");
-        assert_eq!(detect(get, None, false), Install::Script);
-        assert!(!Install::Script.can_update());
+        assert_eq!(detect(get, None, false), Install::Script(get.into()));
+        // get.sh / get.ps1 copies update themselves where a release archive exists.
+        assert_eq!(
+            Install::Script(local.into()).can_update(),
+            cfg!(any(target_os = "linux", windows))
+        );
 
         let win = dir.path().join("Programs").join("Spider");
         std::fs::create_dir_all(&win).unwrap();
@@ -384,6 +482,49 @@ mod tests {
             Install::WindowsInstaller(win.clone())
         );
         assert!(!detect(Path::new("/usr/bin/spider"), None, false).can_update());
+    }
+
+    /// A get.sh copy: the archive's install.sh puts the new program in place.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn updates_a_get_sh_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let exe = bin.join("spider");
+        std::fs::write(&exe, b"old").unwrap();
+
+        // spider-linux-x86_64/{spider,install.sh}, as package-linux.sh packs it;
+        // this install.sh copies to the folder the update unpacks next to.
+        let stage = dir.path().join("stage");
+        let inner = stage.join("spider-linux-x86_64");
+        std::fs::create_dir_all(&inner).unwrap();
+        std::fs::write(inner.join("spider"), b"new").unwrap();
+        std::fs::write(
+            inner.join("install.sh"),
+            "here=\"$(cd \"$(dirname \"$0\")\" && pwd)\"\ncp \"$here/spider\" \"$here/../../spider\"\n",
+        )
+        .unwrap();
+        let archive = bin.join(".update.tar.gz");
+        let ok = std::process::Command::new("tar")
+            .arg("-czf")
+            .arg(&archive)
+            .arg("-C")
+            .arg(&stage)
+            .arg("spider-linux-x86_64")
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok);
+
+        let restart = install(&Install::Script(exe.clone()), &archive).unwrap();
+        assert_eq!(restart, Restart::Program(exe.clone()));
+        assert_eq!(std::fs::read(&exe).unwrap(), b"new");
+        assert!(!archive.exists(), "the download is removed");
+        assert!(
+            !bin.join(".spider-update").exists(),
+            "the unpacked files too"
+        );
     }
 
     #[test]
@@ -402,7 +543,14 @@ mod tests {
         let mac = Install::MacApp("/x".into());
         assert_eq!(asset_name(&mac).unwrap(), "spider-macos-universal.zip");
         assert!(asset_name(&Install::Managed("Flatpak")).is_none());
-        assert!(asset_name(&Install::Script).is_none());
+        let script = asset_name(&Install::Script("/x".into()));
+        if cfg!(target_os = "linux") {
+            assert_eq!(script.unwrap(), format!("spider-linux-{arch}.tar.gz"));
+        } else if cfg!(windows) {
+            assert_eq!(script.unwrap(), format!("spider-windows-{arch}.zip"));
+        } else {
+            assert!(script.is_none());
+        }
     }
 
     #[test]

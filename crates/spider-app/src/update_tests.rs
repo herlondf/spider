@@ -40,17 +40,19 @@ fn self_updating_formats_offer_to_install() {
     let mut h = harness(dir.path());
     handle(&mut h, Command::DevStep(DevStep::Update("appimage".into())));
     h.get_by_label("Install and restart");
+
+    // get.sh copies update themselves on Linux (and get.ps1 ones on Windows).
+    #[cfg(any(target_os = "linux", windows))]
+    {
+        handle(&mut h, Command::DevStep(DevStep::Update("script".into())));
+        h.get_by_label("Install and restart");
+    }
 }
 
 #[test]
 fn other_formats_say_how_to_update() {
     let dir = repo();
     let mut h = harness(dir.path());
-    handle(&mut h, Command::DevStep(DevStep::Update("script".into())));
-    assert!(h.query_by_label("Install and restart").is_none());
-    h.get_by_label(spider_core::self_update::script_command());
-    h.get_by_label("Copy command");
-
     handle(&mut h, Command::DevStep(DevStep::Update("flatpak".into())));
     h.get_by_label("This copy is updated by Flatpak.");
 }

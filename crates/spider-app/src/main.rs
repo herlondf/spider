@@ -127,6 +127,7 @@ fn main() -> eframe::Result {
     }
 
     migrate_data_dir();
+    spider_core::self_update::remove_leftovers();
 
     // `spider PATH`, `spider log -- FILE` and "Open in Desktop" links.
     let cwd = std::env::current_dir().unwrap_or_default();

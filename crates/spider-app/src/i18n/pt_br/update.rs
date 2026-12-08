@@ -10,11 +10,6 @@ pub static T: &[(&str, &str)] = &[
     ("Close", "Fechar"),
     ("Version {} is available", "A versão {} está disponível"),
     ("You have version {}.", "Você tem a versão {}."),
-    (
-        "Spider was installed with the install command. Run it again to update:",
-        "O Spider foi instalado pelo comando de instalação. Rode-o de novo para atualizar:",
-    ),
-    ("Copy command", "Copiar comando"),
     ("your package manager", "seu gerenciador de pacotes"),
     ("a manual download", "um download manual"),
     (

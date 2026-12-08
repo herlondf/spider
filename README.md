@@ -493,11 +493,11 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   with Continue, Skip and Abort.
 - **Updates**: a check once a day against GitHub Releases (can be turned off
   in Settings) shows an Update button in the toolbar. Its window installs the
-  new version for the AppImage, the Windows installer and the macOS app
-  (download, SHA-256 check against the release's `SHA256SUMS`, replace,
-  restart), and says how to update the other formats (Flatpak, packages,
-  Homebrew, Scoop, `get.sh`/`get.ps1`). Nothing is downloaded before you click
-  Install.
+  new version for the AppImage, the Windows installer, the macOS app and the
+  copies installed by `get.sh`/`get.ps1` (download, SHA-256 check against the
+  release's `SHA256SUMS`, replace, restart), and says how to update the other
+  formats (Flatpak, packages, Homebrew, Scoop). Nothing is downloaded before
+  you click Install.
 
 Writes go through the `git` command line, so hooks, credential helpers, SSH
 config and Git LFS behave exactly as in the terminal. Reads use libgit2 for speed.

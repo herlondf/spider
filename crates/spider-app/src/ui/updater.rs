@@ -57,7 +57,7 @@ impl Updater {
             "appimage" => Install::AppImage("/opt/Spider.AppImage".into()),
             "windows" => Install::WindowsInstaller("C:/Spider".into()),
             "mac" => Install::MacApp("/Applications/Spider.app".into()),
-            "script" => Install::Script,
+            "script" => Install::Script("/home/me/.local/bin/spider".into()),
             "flatpak" => Install::Managed("Flatpak"),
             _ => self.install.clone(),
         };
@@ -142,16 +142,6 @@ fn body(
 
     let mut close = false;
     match (&st.install, &st.phase) {
-        (Install::Script, _) => {
-            ui.label(t!(
-                "Spider was installed with the install command. Run it again to update:"
-            ));
-            let cmd = self_update::script_command();
-            ui.add(egui::Label::new(egui::RichText::new(cmd).monospace()).wrap());
-            if ui.button(t!("Copy command")).clicked() {
-                ui.ctx().copy_text(cmd.into());
-            }
-        }
         (Install::Managed(by), _) => {
             let by = match *by {
                 "your package manager" => t!("your package manager"),
