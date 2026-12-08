@@ -8,17 +8,17 @@ use super::*;
 
 const VERSION: &str = "api-version=7.0";
 
-fn auth(c: &Credentials) -> Auth {
+pub(super) fn auth(c: &Credentials) -> Auth {
     Auth::Basic(String::new(), c.token.clone())
 }
 
-fn values(body: &Value) -> Result<&Vec<Value>> {
+pub(super) fn values(body: &Value) -> Result<&Vec<Value>> {
     body.get("value")
         .and_then(Value::as_array)
         .ok_or_else(unexpected)
 }
 
-fn repo_api(base: &str, repo: &HostedRepo) -> Result<String> {
+pub(super) fn repo_api(base: &str, repo: &HostedRepo) -> Result<String> {
     match repo.path.splitn(3, '/').collect::<Vec<_>>()[..] {
         [org, project, name] => Ok(format!(
             "{base}/{org}/{}/_apis/git/repositories/{}",
@@ -29,7 +29,7 @@ fn repo_api(base: &str, repo: &HostedRepo) -> Result<String> {
     }
 }
 
-fn organization(c: &Credentials) -> Result<&str> {
+pub(super) fn organization(c: &Credentials) -> Result<&str> {
     let org = c.user.trim();
     if org.is_empty() {
         return Err(crate::Error::Other(
@@ -52,7 +52,7 @@ pub fn verify(base: &str, c: &Credentials) -> Result<String> {
     Ok(name)
 }
 
-fn branch(r: &str) -> String {
+pub(super) fn branch(r: &str) -> String {
     r.strip_prefix("refs/heads/").unwrap_or(r).to_owned()
 }
 
@@ -72,6 +72,7 @@ fn parse_pull(v: &Value, repo: &HostedRepo) -> Option<PullRequest> {
         url: repo.request_url(number),
         draft: v.get("isDraft").and_then(Value::as_bool).unwrap_or(false),
         updated_at: str_at(v, "/creationDate"),
+        head_sha: str_at(v, "/lastMergeSourceCommit/commitId"),
     })
 }
 

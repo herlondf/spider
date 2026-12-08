@@ -27,6 +27,12 @@ const ROW_HEIGHT: f32 = 46.0;
 pub struct PrState {
     pub list: Option<Vec<PullRequest>>,
     pub error: Option<String>,
+    /// The request being reviewed, shown instead of the list.
+    pub detail: Option<Box<crate::ui::pr_review::PrDetailState>>,
+    /// CI state of the listed requests.
+    pub checks: crate::ui::pr_review::ListChecks,
+    /// CI checks of the current branch (status bar).
+    pub head: crate::ui::pr_review::HeadChecks,
 }
 
 pub enum ForgeDialog {
@@ -182,7 +188,7 @@ fn push_reason(tab: &RepoTab, branch: &str) -> Option<String> {
 }
 
 /// How to check out the source branch of a request, if it has been fetched.
-fn checkout_command(tab: &RepoTab, remote: &str, source: &str) -> Option<Command> {
+pub(crate) fn checkout_command(tab: &RepoTab, remote: &str, source: &str) -> Option<Command> {
     let remote_branch = format!("{remote}/{source}");
     if !tab
         .branches
@@ -261,7 +267,12 @@ pub(crate) fn parse_timestamp(s: &str) -> Option<i64> {
 // ----- View -----
 
 /// The pull requests view (`View::PullRequests`).
-pub fn show_view(ui: &mut egui::Ui, tab: &mut RepoTab, _settings: &Settings, cmds: &mut Commands) {
+pub fn show_view(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &Settings, cmds: &mut Commands) {
+    if tab.prs.detail.is_some() {
+        crate::ui::pr_review::show(ui, tab, settings, cmds);
+        return;
+    }
+    crate::ui::pr_review::list_checks_tick(ui.ctx(), tab, settings);
     let Some(hosted) = tab.hosted.clone() else {
         ui.centered_and_justified(|ui| {
             ui.weak(t!(
@@ -352,18 +363,31 @@ pub fn show_view(ui: &mut egui::Ui, tab: &mut RepoTab, _settings: &Settings, cmd
 
     let remote = hosted_remote(tab);
     let now = now_secs();
-    let tab = &*tab;
+    let mut review = None;
+    let view_tab = &*tab;
     egui::ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
             for pr in list {
-                let resp = pr_row(ui, pr, now, &remote, tab);
+                let resp = pr_row(ui, pr, now, &remote, view_tab);
                 if resp.clicked() {
-                    cmds.push(Command::OpenUrl(pr.url.clone()));
+                    review = Some(pr.clone());
                 }
-                resp.context_menu(|ui| pr_menu(ui, pr, &remote, tab, cmds));
+                resp.context_menu(|ui| {
+                    if ui
+                        .button(crate::icons::text(crate::icons::CHAT_TEXT, t!("Review…")))
+                        .clicked()
+                    {
+                        review = Some(pr.clone());
+                        ui.close();
+                    }
+                    pr_menu(ui, pr, &remote, view_tab, cmds)
+                });
             }
         });
+    if let Some(pr) = review {
+        crate::ui::pr_review::open(tab, &pr);
+    }
 }
 
 /// A centered block for empty, loading and error states.
@@ -438,6 +462,22 @@ fn pr_row(
         weak,
     );
 
+    // CI state left of the update time.
+    let when_rect = match tab.prs.checks.states.get(&pr.number) {
+        Some(state) => {
+            let icon = crate::ui::pr_review::state_icon(*state);
+            let color = crate::ui::pr_review::state_color(ui, *state);
+            painter.text(
+                egui::pos2(when_rect.left() - 8.0, rect.top() + 14.0),
+                Align2::RIGHT_CENTER,
+                icon,
+                FontId::proportional(13.0),
+                color,
+            )
+        }
+        None => when_rect,
+    };
+
     // First line: number, title and draft badge.
     let num = painter.text(
         egui::pos2(left, top),
@@ -493,10 +533,13 @@ fn pr_row(
         rect.bottom() - 0.5,
         egui::Stroke::new(1.0, visuals.widgets.noninteractive.bg_stroke.color),
     );
-    let hover = match updated {
+    let mut hover = match updated {
         Some(t) => t!("{}\nUpdated {} UTC", pr.url, format_time(t, 0)),
         None => pr.url.clone(),
     };
+    if let Some(state) = tab.prs.checks.states.get(&pr.number) {
+        hover = format!("{hover}\n{}", crate::ui::pr_review::state_name(*state));
+    }
     let hover = if fetched {
         hover
     } else {

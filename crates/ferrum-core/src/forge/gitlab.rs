@@ -9,7 +9,7 @@ pub fn auth(c: &Credentials) -> Auth {
     Auth::Header("PRIVATE-TOKEN", c.token.clone())
 }
 
-fn project(repo: &HostedRepo) -> String {
+pub(super) fn project(repo: &HostedRepo) -> String {
     http::encode(&repo.path)
 }
 
@@ -28,6 +28,7 @@ pub fn parse_merge(v: &Value) -> Option<PullRequest> {
         url: str_at(v, "/web_url"),
         draft: v.get("draft").and_then(Value::as_bool).unwrap_or(false),
         updated_at: str_at(v, "/updated_at"),
+        head_sha: str_at(v, "/sha"),
     })
 }
 

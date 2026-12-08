@@ -13,6 +13,7 @@ mod gitlab;
 mod http;
 #[cfg(test)]
 mod mock;
+pub mod review;
 pub mod templates;
 #[cfg(test)]
 mod tests;
@@ -329,9 +330,19 @@ pub fn parse_remote_url_with(url: &str, known: &[(String, ForgeKind)]) -> Option
     let lower = host.to_ascii_lowercase();
     let name = host_name(&lower).to_owned();
 
+    // The same host and port first (two servers may share a host name).
+    let with_port = |h: &str| {
+        let h = h.split_once("://").map_or(h, |(_, h)| h);
+        h.split('/').next().unwrap_or(h).to_owned()
+    };
     let account = known
         .iter()
-        .find(|(h, _)| host_name(&h.to_ascii_lowercase()) == name);
+        .find(|(h, _)| with_port(&h.to_ascii_lowercase()) == with_port(&lower))
+        .or_else(|| {
+            known
+                .iter()
+                .find(|(h, _)| host_name(&h.to_ascii_lowercase()) == name)
+        });
     let kind = if let Some((_, kind)) = account {
         *kind
     } else if name == "dev.azure.com"
@@ -410,6 +421,9 @@ pub struct PullRequest {
     pub url: String,
     pub draft: bool,
     pub updated_at: String,
+    /// The commit at the tip of the source branch (for CI checks); may be
+    /// short (Bitbucket) or empty when the service does not say.
+    pub head_sha: String,
 }
 
 #[derive(Debug, Clone, Default)]

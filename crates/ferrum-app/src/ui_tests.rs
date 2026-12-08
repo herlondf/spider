@@ -71,6 +71,7 @@ pub const SOURCES: &[&str] = &[
     include_str!("ui/diff_view.rs"),
     include_str!("i18n/pt_br/diff.rs"),
     include_str!("ui/forge.rs"),
+    include_str!("ui/pr_review.rs"),
     include_str!("ui/history.rs"),
     include_str!("ui/history_model.rs"),
     include_str!("ui/history_options.rs"),

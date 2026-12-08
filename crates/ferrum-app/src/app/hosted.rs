@@ -91,6 +91,10 @@ impl FerrumApp {
         if !self.notification_accounts().is_empty() {
             ctx.request_repaint_after(Duration::from_secs(30));
         }
+        // CI checks of the current branch (status bar).
+        if let Some(tab) = self.tabs.get_mut(self.active) {
+            crate::ui::pr_review::head_tick(ctx, tab, &self.settings);
+        }
     }
 
     fn start_notifications(&mut self, ctx: &egui::Context) {

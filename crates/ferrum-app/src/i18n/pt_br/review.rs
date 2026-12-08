@@ -1,0 +1,128 @@
+//! Strings of the pull request review view and the CI checks.
+
+pub static T: &[(&str, &str)] = &[
+    // ----- Header and states -----
+    ("All {}s", "Todos os {}s"),
+    (
+        "{} wants to merge {} into {}",
+        "{} quer fazer merge de {} em {}",
+    ),
+    ("Merged", "Merge feito"),
+    ("Merge…", "Merge…"),
+    ("Close…", "Fechar…"),
+    ("Reopen", "Reabrir"),
+    ("Reopened #{}", "#{} reaberto"),
+    ("Closed #{}", "#{} fechado"),
+    ("Merged #{}", "Merge de #{} feito"),
+    ("Merge #{} into {}", "Fazer merge de #{} em {}"),
+    ("Create a merge commit", "Criar um commit de merge"),
+    ("Squash and merge", "Squash e merge"),
+    ("Rebase and merge", "Rebase e merge"),
+    (
+        "⚠ The service says it cannot be merged (conflicts or rules).",
+        "⚠ O serviço diz que não dá para fazer o merge (conflitos ou regras).",
+    ),
+    ("Close #{} without merging?", "Fechar #{} sem fazer merge?"),
+    (
+        "Decline #{}? It cannot be reopened.",
+        "Recusar #{}? Não dá para reabrir depois.",
+    ),
+    (
+        "Fetch first, or the branch lives in a fork",
+        "Faça fetch antes, ou o branch está num fork",
+    ),
+    ("Log in to {} to review.", "Entre no {} para revisar."),
+    (
+        "Reviewing {} requests in Ferrum is not supported yet.",
+        "Revisar pedidos do {} no Ferrum ainda não é suportado.",
+    ),
+    ("Review…", "Revisar…"),
+    // ----- Conversation -----
+    ("Conversation ({})", "Conversa ({})"),
+    ("Files changed ({})", "Arquivos alterados ({})"),
+    ("Checks", "Checks"),
+    ("Checks ({})", "Checks ({})"),
+    (
+        "{} pending comments: finish the review",
+        "{} comentários pendentes: conclua a revisão",
+    ),
+    ("No description.", "Sem descrição."),
+    ("Reviewers:", "Revisores:"),
+    ("Approved", "Aprovado"),
+    ("Changes requested", "Mudanças pedidas"),
+    ("Commented", "Comentou"),
+    ("Review requested", "Revisão pedida"),
+    ("Dismissed", "Descartada"),
+    ("No comments yet.", "Nenhum comentário ainda."),
+    ("Add a comment", "Adicionar um comentário"),
+    (
+        "Write a comment (Markdown)",
+        "Escreva um comentário (Markdown)",
+    ),
+    ("Commented on #{}", "Comentário enviado em #{}"),
+    ("Resolve conversation", "Resolver conversa"),
+    ("Unresolve", "Reabrir conversa"),
+    ("Conversation resolved", "Conversa resolvida"),
+    ("Conversation reopened", "Conversa reaberta"),
+    ("Reply…", "Responder…"),
+    ("Reply", "Responder"),
+    ("Write a reply", "Escreva uma resposta"),
+    ("Replied on #{}", "Resposta enviada em #{}"),
+    ("outdated", "desatualizado"),
+    ("resolved", "resolvida"),
+    // ----- Review -----
+    ("Finish your review", "Conclua sua revisão"),
+    (
+        "Comments on lines sent with the review:",
+        "Comentários em linhas enviados com a revisão:",
+    ),
+    ("Review summary (optional)", "Resumo da revisão (opcional)"),
+    (
+        "Send the comments without a verdict",
+        "Envia os comentários sem um veredito",
+    ),
+    ("Approve", "Aprovar"),
+    ("Request changes", "Pedir mudanças"),
+    (
+        "Say what to change in the summary or on lines",
+        "Diga o que mudar no resumo ou nas linhas",
+    ),
+    ("Approved #{}", "#{} aprovado"),
+    ("Requested changes on #{}", "Mudanças pedidas em #{}"),
+    ("Review sent on #{}", "Revisão enviada em #{}"),
+    // ----- Files -----
+    (
+        "Loading the changed files…",
+        "Carregando os arquivos alterados…",
+    ),
+    ("No changed files.", "Nenhum arquivo alterado."),
+    (
+        "{} conversations on this file",
+        "{} conversas neste arquivo",
+    ),
+    ("Comment on {} line {} ({})", "Comentar em {} linha {} ({})"),
+    ("old", "antiga"),
+    ("new", "nova"),
+    ("Add to review", "Adicionar à revisão"),
+    ("Comment on line {}…", "Comentar na linha {}…"),
+    (
+        "No diff to show (binary or too large). Open it in the browser.",
+        "Sem diff para mostrar (binário ou grande demais). Abra no navegador.",
+    ),
+    // ----- Checks -----
+    ("Checks passed", "Checks passaram"),
+    ("Checks failed", "Checks falharam"),
+    ("Checks running", "Checks rodando"),
+    ("Checks skipped", "Checks ignorados"),
+    ("{} passed", "{} passaram"),
+    ("{} running", "{} rodando"),
+    (
+        "No checks reported for the latest commit.",
+        "Nenhum check informado para o último commit.",
+    ),
+    ("Re-run failed", "Rodar de novo os que falharam"),
+    (
+        "Restarted {} failed runs",
+        "{} execuções com falha reiniciadas",
+    ),
+];

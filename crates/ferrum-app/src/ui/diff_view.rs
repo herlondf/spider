@@ -56,6 +56,8 @@ pub enum DiffAction {
     LoadFull,
     /// Open the file in the editor at this line (see `offer_reveal`).
     Reveal(u32),
+    /// Write a review comment on this line (see `offer_comment`).
+    Comment { line: u32, old_side: bool },
 }
 
 // ----- State kept between frames -----
@@ -152,6 +154,19 @@ fn reveal_offered(ctx: &egui::Context, id: &str) -> bool {
     let base = id.strip_suffix(LARGE_SUFFIX).unwrap_or(id);
     ctx.data(|d| d.get_temp::<bool>(Id::unique(("diff-offer-reveal", base))))
         .unwrap_or(false)
+}
+
+/// Lets the next `show` of diff `id` offer "Comment on line" in the context
+/// menu of a line, and marks `marked` lines (old side, line) as commented;
+/// the caller handles `DiffAction::Comment`.
+pub fn offer_comment(ctx: &egui::Context, id: &str, marked: Vec<(bool, u32)>) {
+    ctx.data_mut(|d| d.insert_temp(Id::unique(("diff-offer-comment", id)), Some(marked)));
+}
+
+fn comment_offer(ctx: &egui::Context, id: &str) -> Option<Vec<(bool, u32)>> {
+    let base = id.strip_suffix(LARGE_SUFFIX).unwrap_or(id);
+    ctx.data(|d| d.get_temp::<Option<Vec<(bool, u32)>>>(Id::unique(("diff-offer-comment", base))))
+        .flatten()
 }
 
 pub fn set_large(ctx: &egui::Context, id: &str, open: bool) {
@@ -1025,6 +1040,7 @@ fn body(
     let p = Paint::new(ui, prefs, max_no);
     let mut action = None;
     let reveal = reveal_offered(ui.ctx(), inp.id);
+    let comment = comment_offer(ui.ctx(), inp.id);
 
     let avail = ui.available_rect_before_wrap();
     let map_w = if prefs.minimap { MINIMAP_W + 2.0 } else { 0.0 };
@@ -1334,8 +1350,35 @@ fn body(
                     },
                     prefs,
                 );
+                let (old_side, line_no) = if line.kind == LineKind::Removed {
+                    (true, line.old_no)
+                } else {
+                    (false, line.new_no)
+                };
+                if let (Some(marks), Some(no)) = (&comment, line_no)
+                    && marks.contains(&(old_side, no))
+                {
+                    let r = cell.rect;
+                    ui.painter().circle_filled(
+                        egui::pos2(r.left() + 4.0, r.center().y),
+                        3.0,
+                        crate::theme::accent(ui),
+                    );
+                }
                 // One menu for every line: open in the editor, copy, line history.
                 resp.context_menu(|ui| {
+                    if comment.is_some()
+                        && let Some(no) = line_no
+                        && ui
+                            .button(crate::icons::text(
+                                crate::icons::CHAT_TEXT,
+                                t!("Comment on line {}…", no),
+                            ))
+                            .clicked()
+                    {
+                        action = Some(DiffAction::Comment { line: no, old_side });
+                        ui.close();
+                    }
                     if reveal {
                         let no = if line.kind == LineKind::Removed {
                             line.old_no

@@ -24,6 +24,7 @@ mod parts;
 mod preferences;
 mod refs;
 mod repos;
+mod review;
 mod safety;
 mod sidebar;
 mod stacks;
@@ -59,6 +60,7 @@ pub static TABLES: &[&[(&str, &str)]] = &[
     preferences::T,
     refs::T,
     repos::T,
+    review::T,
     safety::T,
     sidebar::T,
     stacks::T,
