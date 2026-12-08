@@ -259,6 +259,11 @@ pub static T: &[(&str, &str)] = &[
     ("Personal access token", "Token de acesso pessoal"),
     ("Paste the token here", "Cole o token aqui"),
     ("Create a token", "Crie um token"),
+    ("Expand", "Expandir"),
+    ("Expand all folders", "Expandir todas as pastas"),
+    ("Collapse all folders", "Recolher todas as pastas"),
+    ("Show as a folder tree", "Mostrar como árvore de pastas"),
+    ("Show as a list", "Mostrar como lista"),
     (
         "Fill in the organization first",
         "Preencha a organização antes",

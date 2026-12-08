@@ -40,6 +40,8 @@ pub struct ChangesUi {
     pub commit: commit_box::CommitBox,
     /// A text field had focus in the last frame (Enter there is not a toggle).
     typing: bool,
+    /// Open or close every folder of the tree view this frame.
+    tree_open: Option<bool>,
 }
 
 /// Files dragged from one list to the other.
@@ -290,43 +292,74 @@ fn lists(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings, cmds: &m
         return;
     }
 
-    let half = (ui.available_height() / 2.0 - 30.0).max(80.0);
+    // A folded staged list gives its room to the unstaged one.
+    let half = if settings.commit.staged_collapsed {
+        (ui.available_height() - 40.0).max(80.0)
+    } else {
+        (ui.available_height() / 2.0 - 30.0).max(80.0)
+    };
     let can_unstaged = !busy && !tab.status.unstaged.is_empty();
-    rows::header(ui, &t!("Unstaged"), tab.status.unstaged.len(), |ui| {
-        if rows::tool_button(ui, can_unstaged, crate::icons::TRASH, &t!("Discard all…")).clicked()
-        {
-            cmds.push(Command::Dialog(Dialog::confirm(
+    let mut folded = settings.commit.unstaged_collapsed;
+    rows::fold_header(
+        ui,
+        &t!("Unstaged"),
+        tab.status.unstaged.len(),
+        &mut folded,
+        |ui| {
+            if rows::tool_button(ui, can_unstaged, crate::icons::TRASH, &t!("Discard all…"))
+                .clicked()
+            {
+                cmds.push(Command::Dialog(Dialog::confirm(
                 &t!("Discard all changes"),
                 &t!("Throw away all unstaged changes, including new files? This cannot be undone."),
                 Op::Discard(tab.status.unstaged.clone()),
                 true,
             )));
-        }
-        let stage_all = egui::Button::new(crate::icons::text(
-            crate::icons::ARROW_DOWN,
-            t!("Stage all"),
-        ))
-        .small();
-        let resp = ui.add_enabled(can_unstaged, stage_all);
-        resp.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::Role::Button, can_unstaged, t!("Stage all"))
-        });
-        if resp.clicked() {
-            stage(tab, settings, cmds, Vec::new());
-        }
-        let can_absorb = !busy && !tab.status.is_empty() && tab.head.is_some();
-        let label = t!("Absorb into commits…");
-        if rows::tool_button(ui, can_absorb, crate::icons::ARROWS_IN_SIMPLE, &label).clicked() {
-            cmds.push(Command::Dialog(crate::ui::absorb::open(tab)));
-        }
-        let label = t!(
-            "Split into commits… ({})",
-            crate::ui::ai_common::menu_hint(ui.ctx())
-        );
-        if rows::tool_button(ui, can_absorb, crate::icons::AI, &label).clicked() {
-            cmds.push(Command::Ai(crate::ai::AiCmd::Split));
-        }
-    });
+            }
+            // Leaves room for the absorb and split buttons on its left.
+            let stage_all =
+                rows::icon_text_button(ui, crate::icons::ARROW_DOWN, &t!("Stage all"), 72.0);
+            let resp = ui
+                .add_enabled(can_unstaged, stage_all)
+                .on_hover_text(t!("Stage all"));
+            resp.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::Button, can_unstaged, t!("Stage all"))
+            });
+            if resp.clicked() {
+                stage(tab, settings, cmds, Vec::new());
+            }
+            let can_absorb = !busy && !tab.status.is_empty() && tab.head.is_some();
+            let label = t!("Absorb into commits…");
+            if rows::tool_button(ui, can_absorb, crate::icons::ARROWS_IN_SIMPLE, &label).clicked() {
+                cmds.push(Command::Dialog(crate::ui::absorb::open(tab)));
+            }
+            let label = t!(
+                "Split into commits… ({})",
+                crate::ui::ai_common::menu_hint(ui.ctx())
+            );
+            if rows::tool_button(ui, can_absorb, crate::icons::AI, &label).clicked() {
+                cmds.push(Command::Ai(crate::ai::AiCmd::Split));
+            }
+        },
+    );
+    settings.commit.unstaged_collapsed = folded;
+    if !folded {
+        unstaged_list(ui, tab, settings, cmds, &unstaged, half);
+    }
+
+    ui.add_space(theme::SPACE_S);
+    staged_section(ui, tab, settings, cmds, &staged);
+    tab.changes.ui.tree_open = None;
+}
+
+fn unstaged_list(
+    ui: &mut egui::Ui,
+    tab: &mut RepoTab,
+    settings: &mut Settings,
+    cmds: &mut Commands,
+    unstaged: &[&FileChange],
+    half: f32,
+) {
     let mut order = Vec::new();
     let top = ui.cursor().top();
     let out = egui::ScrollArea::vertical()
@@ -339,7 +372,7 @@ fn lists(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings, cmds: &m
                 tab,
                 settings,
                 cmds,
-                &unstaged,
+                unstaged,
                 DiffSource::Unstaged,
                 &mut order,
             );
@@ -357,21 +390,29 @@ fn lists(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings, cmds: &m
         shown(ui, top, out.inner_rect),
         DiffSource::Unstaged,
     );
+}
 
-    ui.add_space(theme::SPACE_S);
+fn staged_section(
+    ui: &mut egui::Ui,
+    tab: &mut RepoTab,
+    settings: &mut Settings,
+    cmds: &mut Commands,
+    staged: &[&FileChange],
+) {
+    let busy = tab.busy();
     let title = if tab.changes.amend {
         t!("Staged + last commit")
     } else {
         t!("Staged")
     };
     let can_staged = !busy && !tab.status.staged.is_empty();
-    rows::header(ui, &title, tab.status.staged.len(), |ui| {
-        let unstage_all = egui::Button::new(crate::icons::text(
-            crate::icons::ARROW_UP,
-            t!("Unstage all"),
-        ))
-        .small();
-        let resp = ui.add_enabled(can_staged, unstage_all);
+    let mut folded = settings.commit.staged_collapsed;
+    rows::fold_header(ui, &title, tab.status.staged.len(), &mut folded, |ui| {
+        let unstage_all =
+            rows::icon_text_button(ui, crate::icons::ARROW_UP, &t!("Unstage all"), 8.0);
+        let resp = ui
+            .add_enabled(can_staged, unstage_all)
+            .on_hover_text(t!("Unstage all"));
         resp.widget_info(|| {
             egui::WidgetInfo::labeled(egui::Role::Button, can_staged, t!("Unstage all"))
         });
@@ -384,6 +425,11 @@ fn lists(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings, cmds: &m
             }
         }
     });
+    settings.commit.staged_collapsed = folded;
+    if folded {
+        tab.changes.ui.order_staged.clear();
+        return;
+    }
     let mut order = Vec::new();
     let top = ui.cursor().top();
     let out = egui::ScrollArea::vertical()
@@ -395,7 +441,7 @@ fn lists(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings, cmds: &m
                 tab,
                 settings,
                 cmds,
-                &staged,
+                staged,
                 DiffSource::Staged,
                 &mut order,
             );
@@ -445,6 +491,41 @@ fn toolbar(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings) {
         })
         .response
         .on_hover_text(t!("List options"));
+        let is_tree = prefs.list_mode == ListMode::Tree;
+        let (icon, hint) = if is_tree {
+            (crate::icons::LIST, t!("Show as a list"))
+        } else {
+            (crate::icons::TREE_STRUCTURE, t!("Show as a folder tree"))
+        };
+        if rows::tool_button(ui, true, icon, &hint).clicked() {
+            prefs.list_mode = if is_tree {
+                ListMode::Flat
+            } else {
+                ListMode::Tree
+            };
+        }
+        if is_tree {
+            if rows::tool_button(
+                ui,
+                true,
+                crate::icons::ARROWS_OUT_SIMPLE,
+                &t!("Expand all folders"),
+            )
+            .clicked()
+            {
+                tab.changes.ui.tree_open = Some(true);
+            }
+            if rows::tool_button(
+                ui,
+                true,
+                crate::icons::ARROWS_IN_SIMPLE,
+                &t!("Collapse all folders"),
+            )
+            .clicked()
+            {
+                tab.changes.ui.tree_open = Some(false);
+            }
+        }
         ui.add(
             egui::TextEdit::singleline(&mut tab.changes.ui.filter)
                 .hint_text(t!("Filter files"))
@@ -620,6 +701,7 @@ fn tree(
         let header = egui::CollapsingHeader::new(format!("{label}/"))
             .id_salt(("changes-tree", source == DiffSource::Staged, &dir))
             .default_open(true)
+            .open(tab.changes.ui.tree_open)
             .show(ui, |ui| {
                 tree(
                     ui,

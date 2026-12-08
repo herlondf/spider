@@ -968,6 +968,16 @@ mod tests {
             );
             std::fs::write(&p, script).unwrap();
             std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+            // A process forked by another test can hold the file open for a
+            // moment ("Text file busy"); wait until it runs.
+            for _ in 0..100 {
+                match std::process::Command::new(&p).status() {
+                    Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy => {
+                        std::thread::sleep(std::time::Duration::from_millis(10));
+                    }
+                    _ => break,
+                }
+            }
             p
         };
         let clean = fake("clean", 0);

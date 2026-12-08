@@ -10,9 +10,9 @@ const MAX_RECENT_MESSAGES: usize = 20;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum ListMode {
     /// Unstaged and staged lists of paths.
-    #[default]
     Flat,
     /// Unstaged and staged lists grouped by folder.
+    #[default]
     Tree,
     /// One list with a checkbox to stage each file.
     Combined,
@@ -22,6 +22,10 @@ pub enum ListMode {
 #[serde(default)]
 pub struct CommitPrefs {
     pub list_mode: ListMode,
+    /// Sections of the changes view folded to their header.
+    pub unstaged_collapsed: bool,
+    pub staged_collapsed: bool,
+    pub message_collapsed: bool,
     pub hide_untracked: bool,
     pub show_ignored: bool,
     /// Subject length shown as a warning.
@@ -43,7 +47,10 @@ pub struct CommitPrefs {
 impl Default for CommitPrefs {
     fn default() -> Self {
         Self {
-            list_mode: ListMode::Flat,
+            list_mode: ListMode::Tree,
+            unstaged_collapsed: false,
+            staged_collapsed: false,
+            message_collapsed: false,
             hide_untracked: false,
             show_ignored: false,
             subject_soft_limit: 50,

@@ -70,8 +70,10 @@ pub fn show(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings, cmds:
     let commit_key = in_message && pressed(ui.ctx(), Action::Commit);
 
     tools(ui, tab, settings, cmds);
-    message_fields(ui, tab, settings, subject_id, body_id);
-    options(ui, tab, settings);
+    if !settings.commit.message_collapsed {
+        message_fields(ui, tab, settings, subject_id, body_id);
+        options(ui, tab, settings);
+    }
     buttons(ui, tab, settings, cmds, commit_key, commit_push);
     hook_output(ui, tab, settings, cmds);
     identity(ui, tab, cmds);
@@ -417,7 +419,11 @@ fn options(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings) {
 /// The header over the message: recent messages, wrap and AI.
 fn tools(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings, cmds: &mut Commands) {
     ui.horizontal(|ui| {
-        ui.label(theme::strong(t!("Commit message")));
+        super::changes_rows::fold_toggle(
+            ui,
+            &t!("Commit message"),
+            &mut settings.commit.message_collapsed,
+        );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ai_button(ui, tab, settings, cmds);
             let column = settings.commit.ruler_column;

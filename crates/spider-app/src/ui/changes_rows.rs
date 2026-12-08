@@ -166,6 +166,44 @@ pub fn header(ui: &mut egui::Ui, title: &str, count: usize, add: impl FnOnce(&mu
     });
 }
 
+/// [`header`] that folds its section when the title is clicked.
+pub fn fold_header(
+    ui: &mut egui::Ui,
+    title: &str,
+    count: usize,
+    collapsed: &mut bool,
+    add: impl FnOnce(&mut egui::Ui),
+) {
+    ui.horizontal(|ui| {
+        ui.set_min_height(theme::row_height());
+        fold_toggle(ui, title, collapsed);
+        count_pill(ui, count);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), add);
+    });
+}
+
+/// A caret and a bold title that fold a section to its header.
+pub fn fold_toggle(ui: &mut egui::Ui, title: &str, collapsed: &mut bool) {
+    let caret = if *collapsed {
+        crate::icons::CARET_RIGHT
+    } else {
+        crate::icons::CARET_DOWN
+    };
+    let text = egui::RichText::new(format!("{caret} {title}"))
+        .family(egui::FontFamily::Name(crate::fonts::STRONG.into()));
+    let resp = ui.add(egui::Button::new(text).frame_when_inactive(false));
+    let hint = if *collapsed {
+        t!("Expand")
+    } else {
+        t!("Collapse")
+    };
+    let resp = resp.on_hover_text(hint);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, title));
+    if resp.clicked() {
+        *collapsed = !*collapsed;
+    }
+}
+
 /// A small rounded number.
 pub fn count_pill(ui: &mut egui::Ui, count: usize) {
     let v = ui.visuals();
@@ -274,5 +312,34 @@ pub fn drop_highlight(ui: &egui::Ui, rect: Rect, hint: &str, hovered: bool) {
             galley,
             theme::on_accent(),
         );
+    }
+}
+
+/// A small button with icon and text, or only the icon (text as tooltip)
+/// when the row has no room: `others` is the width the rest of the row's
+/// buttons still need.
+pub fn icon_text_button(
+    ui: &mut egui::Ui,
+    icon: &str,
+    text: &str,
+    others: f32,
+) -> egui::Button<'static> {
+    let full = crate::icons::text(icon, text);
+    let width = ui
+        .painter()
+        .layout_no_wrap(
+            full.clone(),
+            egui::FontId::proportional(12.0),
+            egui::Color32::WHITE,
+        )
+        .size()
+        .x
+        + 16.0;
+    if ui.available_width() - others >= width {
+        egui::Button::new(full).small()
+    } else {
+        egui::Button::new(egui::RichText::new(icon).size(14.0))
+            .small()
+            .frame_when_inactive(false)
     }
 }
