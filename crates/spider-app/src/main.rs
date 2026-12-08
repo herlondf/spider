@@ -69,6 +69,8 @@ mod safety;
 #[cfg(test)]
 mod safety_tests;
 mod settings;
+#[cfg(test)]
+mod setup_tests;
 mod single_instance;
 mod stack_ops;
 #[cfg(test)]

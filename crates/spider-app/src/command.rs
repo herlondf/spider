@@ -59,6 +59,8 @@ pub enum Command {
     Copy(String),
     OpenUrl(String),
     ShowSettings,
+    /// The first-run setup assistant (Help > Setup wizard…), at a step.
+    SetupWizard(usize),
     ShowPalette,
     /// Open or close the Activity window.
     ShowActivity,

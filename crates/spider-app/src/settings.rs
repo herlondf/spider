@@ -187,6 +187,9 @@ pub struct Settings {
     /// Google account and settings sync (Settings > Account & Sync).
     #[serde(default)]
     pub cloud: crate::cloud::CloudSettings,
+    /// The first-run assistant (this computer only, not synced).
+    #[serde(default)]
+    pub setup: crate::ui::setup::SetupPrefs,
 }
 
 /// File watching, refreshes, notifications and update checks.
@@ -256,6 +259,7 @@ impl Default for Settings {
             safety: Default::default(),
             terminal: Default::default(),
             cloud: Default::default(),
+            setup: Default::default(),
         }
     }
 }

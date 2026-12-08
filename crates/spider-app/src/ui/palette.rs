@@ -174,6 +174,8 @@ fn entries(tab: Option<&RepoTab>, tab_names: &[String], settings: &Settings) -> 
             })
         }),
         action(t!("Settings"), Action::Settings, || Command::ShowSettings),
+        command(t!("Setup wizard…"), || Command::SetupWizard(0))
+            .keywords("first run assistant onboarding welcome"),
         command(t!("Keyboard shortcuts"), || {
             Command::DevStep(crate::command::DevStep::SettingsSection("shortcuts".into()))
         })

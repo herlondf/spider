@@ -187,6 +187,7 @@ pub const SOURCES: &[&str] = &[
     include_str!("cloud.rs"),
     include_str!("app/cloud.rs"),
     include_str!("ui/sync.rs"),
+    include_str!("ui/setup.rs"),
     include_str!("i18n/pt_br/terminal.rs"),
     include_str!("ui/hooks.rs"),
     include_str!("ui/intent.rs"),
