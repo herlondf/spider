@@ -222,7 +222,11 @@ fn safe(value: &str) -> Result<&str, String> {
 /// A path inside the working tree, relative, without `..`.
 fn safe_path(value: &str) -> Result<&str, String> {
     let p = Path::new(value);
+    // `has_root` also catches `/etc/passwd` and `\\x` on Windows, which are
+    // not absolute there (no drive) but still leave the repository.
     if p.is_absolute()
+        || p.has_root()
+        || value.starts_with(['/', '\\'])
         || p.components()
             .any(|c| matches!(c, Component::ParentDir | Component::Prefix(_)))
     {

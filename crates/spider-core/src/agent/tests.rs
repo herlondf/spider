@@ -229,6 +229,10 @@ fn tools_plan_safe_commands_only() {
         tools::plan(&call("read_file", json!({"path": "/etc/passwd"}))),
         Plan::Refuse(_)
     ));
+    assert!(matches!(
+        tools::plan(&call("read_file", json!({"path": "\\\\server\\share"}))),
+        Plan::Refuse(_)
+    ));
     assert_eq!(
         tools::plan(&call(
             "git",
