@@ -79,9 +79,12 @@ fn the_panel_runs_a_shell_in_the_repository_and_keeps_the_keys() {
     assert_eq!(h.state().tabs[0].view, View::History);
 
     // Ctrl+C without a selection interrupts instead of copying.
-    h.event(Event::Text("sleep 30".into()));
+    // Wait until the shell runs the command: a Ctrl+C typed ahead reaches the
+    // shell at its prompt and the sleep would run to the end.
+    h.event(Event::Text("echo before-$((0+1)); sleep 30".into()));
     h.key_press(Key::Enter);
-    frames(&mut h);
+    wait_for_line(&mut h, "before-1");
+    std::thread::sleep(Duration::from_millis(300));
     h.event(Event::Copy);
     h.step();
     h.event(Event::Text("echo after-$((1+1))".into()));

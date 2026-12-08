@@ -26,7 +26,9 @@ fn handle(h: &mut Harness<'_, SpiderApp>, c: Command) {
 }
 
 fn wait_for(h: &mut Harness<'_, SpiderApp>, text: &str) {
-    for _ in 0..1000 {
+    // Time based: git rebases on the Windows CI runners can take many seconds.
+    let start = std::time::Instant::now();
+    while start.elapsed() < Duration::from_secs(60) {
         h.step();
         if h.query_by_label_contains(text).is_some() {
             return;

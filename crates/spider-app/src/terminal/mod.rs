@@ -392,6 +392,12 @@ mod tests {
         }
         assert!(s.has_exited(), "the shell did not exit");
         let text = s.with_parser(|p| p.screen().contents());
-        assert!(text.lines().any(|l| l == "hello"), "{text}");
+        // The prompt can land on the same line as the output ("$ hello"),
+        // depending on when the shell reads the input.
+        assert!(
+            text.lines()
+                .any(|l| l.trim_end().ends_with("hello") && !l.contains("printf")),
+            "{text}"
+        );
     }
 }
