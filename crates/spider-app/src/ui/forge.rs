@@ -941,12 +941,19 @@ fn login_dialog(ui: &mut egui::Ui, f: &mut LoginForm, cmds: &mut Commands) -> bo
             .hint_text(t!("Paste the token here"))
             .desired_width(f32::INFINITY),
     );
-    let url = f.kind.token_url(&host);
+    let url = f.kind.token_url(&host, &f.user);
+    // The Azure DevOps page lives under the organization.
+    let needs_org =
+        f.kind == ForgeKind::Azure && spider_core::forge::azure::org_name(&f.user).is_empty();
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         if ui
-            .add_enabled(!host.is_empty(), egui::Link::new(t!("Create a token")))
+            .add_enabled(
+                !host.is_empty() && !needs_org,
+                egui::Link::new(t!("Create a token")),
+            )
             .on_hover_text(&url)
+            .on_disabled_hover_text(t!("Fill in the organization first"))
             .clicked()
         {
             cmds.push(Command::OpenUrl(url.clone()));
@@ -1080,12 +1087,24 @@ mod tests {
     #[test]
     fn builds_token_urls() {
         assert_eq!(
-            ForgeKind::GitHub.token_url("github.com"),
+            ForgeKind::GitHub.token_url("github.com", ""),
             "https://github.com/settings/tokens/new?scopes=repo,notifications,write:public_key&description=Spider"
         );
         assert_eq!(
-            ForgeKind::GitLab.token_url("gitlab.example.com"),
+            ForgeKind::GitLab.token_url("gitlab.example.com", ""),
             "https://gitlab.example.com/-/user_settings/personal_access_tokens?name=Spider&scopes=api"
         );
+        for org in [
+            "totvs",
+            " dev.azure.com/totvs/ ",
+            "https://dev.azure.com/totvs/Project/_git/repo",
+            "totvs.visualstudio.com",
+        ] {
+            assert_eq!(
+                ForgeKind::Azure.token_url("dev.azure.com", org),
+                "https://dev.azure.com/totvs/_usersSettings/tokens",
+                "{org}"
+            );
+        }
     }
 }

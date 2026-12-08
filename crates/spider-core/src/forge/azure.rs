@@ -29,8 +29,21 @@ pub(super) fn repo_api(base: &str, repo: &HostedRepo) -> Result<String> {
     }
 }
 
+/// The organization name from what was typed: `totvs`, `dev.azure.com/totvs`,
+/// `https://dev.azure.com/totvs/project` or `totvs.visualstudio.com`.
+pub fn org_name(input: &str) -> &str {
+    let s = input.trim();
+    let s = s
+        .strip_prefix("https://")
+        .or_else(|| s.strip_prefix("http://"))
+        .unwrap_or(s);
+    let s = s.strip_prefix("dev.azure.com/").unwrap_or(s);
+    let first = s.split('/').find(|p| !p.is_empty()).unwrap_or("");
+    first.strip_suffix(".visualstudio.com").unwrap_or(first)
+}
+
 pub(super) fn organization(c: &Credentials) -> Result<&str> {
-    let org = c.user.trim();
+    let org = org_name(&c.user);
     if org.is_empty() {
         return Err(crate::Error::Other(
             "Azure DevOps needs the organization name".into(),

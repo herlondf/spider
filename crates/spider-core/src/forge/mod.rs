@@ -4,7 +4,7 @@
 
 use std::sync::RwLock;
 
-mod azure;
+pub mod azure;
 mod bitbucket;
 pub mod chain;
 mod gitea;
@@ -90,8 +90,9 @@ impl ForgeKind {
         }
     }
 
-    /// Page where a token with the right scopes is created.
-    pub fn token_url(self, host: &str) -> String {
+    /// Page where a token with the right scopes is created. `user` is the
+    /// account field (the organization on Azure DevOps, which the page needs).
+    pub fn token_url(self, host: &str, user: &str) -> String {
         let web = web_base(host);
         match self {
             ForgeKind::GitHub => {
@@ -104,7 +105,7 @@ impl ForgeKind {
             }
             ForgeKind::Bitbucket => "https://bitbucket.org/account/settings/app-passwords/".into(),
             ForgeKind::BitbucketServer => format!("{web}/plugins/servlet/access-tokens/manage"),
-            ForgeKind::Azure => format!("{web}/_usersSettings/tokens"),
+            ForgeKind::Azure => format!("{web}/{}/_usersSettings/tokens", azure::org_name(user)),
             ForgeKind::Gitea => format!("{web}/user/settings/applications"),
         }
     }

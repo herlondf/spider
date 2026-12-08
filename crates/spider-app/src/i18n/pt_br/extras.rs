@@ -259,6 +259,10 @@ pub static T: &[(&str, &str)] = &[
     ("Personal access token", "Token de acesso pessoal"),
     ("Paste the token here", "Cole o token aqui"),
     ("Create a token", "Crie um token"),
+    (
+        "Fill in the organization first",
+        "Preencha a organização antes",
+    ),
     ("on {} with the \"{}\" scope.", "em {} com o escopo \"{}\"."),
     (
         "The GitHub CLI is logged in on this computer.",
