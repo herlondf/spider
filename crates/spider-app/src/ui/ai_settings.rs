@@ -125,7 +125,65 @@ pub fn section(ui: &mut egui::Ui, settings: &mut Settings) {
         );
     });
     ui.add_space(theme::SPACE_XL);
+    routines(ui, &mut settings.ai.routines);
+    ui.add_space(theme::SPACE_XL);
     super::commit_settings::ai(ui, settings);
+}
+
+/// Settings > AI > Routines: what the assistant suggests on its own.
+fn routines(ui: &mut egui::Ui, r: &mut crate::assistant::RoutinePrefs) {
+    ui.label(theme::strong(t!("Routines")));
+    ui.add_space(theme::SPACE_XS);
+    ui.checkbox(
+        &mut r.enabled,
+        t!("Suggest things to do in the assistant panel"),
+    );
+    ui.weak(t!(
+        "Found with git alone, in the background, without sending anything to a model."
+    ));
+    ui.add_enabled_ui(r.enabled, |ui| {
+        ui.indent("routines", |ui| {
+            ui.checkbox(
+                &mut r.worktrees,
+                t!("Worktrees whose folder is gone or whose branch is merged"),
+            );
+            ui.checkbox(
+                &mut r.merged_branches,
+                t!("Local branches already merged into the default branch"),
+            );
+            ui.checkbox(
+                &mut r.gone_branches,
+                t!("Local branches whose upstream was deleted"),
+            );
+            ui.checkbox(&mut r.review, t!("Offer to review the current branch"));
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut r.unpushed, t!("Commits not pushed for more than"));
+                ui.add_enabled(
+                    r.unpushed,
+                    egui::DragValue::new(&mut r.unpushed_days).range(1..=365),
+                );
+                ui.label(t!("days"));
+            });
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut r.stashes, t!("Stashes older than"));
+                ui.add_enabled(
+                    r.stashes,
+                    egui::DragValue::new(&mut r.stash_days).range(1..=3650),
+                );
+                ui.label(t!("days"));
+            });
+            ui.checkbox(&mut r.stopped, t!("A merge or rebase stopped halfway"));
+        });
+    });
+    let hidden = r.dismissed.len();
+    if hidden > 0
+        && ui
+            .button(t!("Show the {} hidden suggestions again", hidden))
+            .clicked()
+    {
+        r.dismissed.clear();
+        r.reviewed.clear();
+    }
 }
 
 /// The four kinds of provider shown as cards.

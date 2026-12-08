@@ -6,6 +6,9 @@ mod ai;
 #[cfg(test)]
 mod ai_tests;
 mod app;
+mod assistant;
+#[cfg(test)]
+mod assistant_tests;
 mod batch;
 mod benchmark;
 #[cfg(test)]

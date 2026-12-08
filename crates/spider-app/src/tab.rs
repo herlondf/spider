@@ -168,6 +168,8 @@ pub struct RepoTab {
     pub timeline: crate::timeline::TabTimeline,
     /// The built-in terminal panel and its shell (see `terminal`).
     pub terminal: crate::terminal::TabTerminal,
+    /// The AI assistant panel, its conversation and suggestions (see `assistant`).
+    pub assistant: crate::assistant::TabAssistant,
 }
 
 impl RepoTab {
@@ -240,6 +242,7 @@ impl RepoTab {
             sync: Default::default(),
             timeline: Default::default(),
             terminal: Default::default(),
+            assistant: Default::default(),
         })
     }
 

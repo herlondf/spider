@@ -147,6 +147,8 @@ pub struct AiPrefs {
     pub openai_platform_model: String,
     /// Most context sent with one request, in KB.
     pub max_kb: u32,
+    /// The assistant's suggestions (Settings > AI > Routines).
+    pub routines: crate::assistant::RoutinePrefs,
 }
 
 impl Default for AiPrefs {
@@ -169,6 +171,7 @@ impl Default for AiPrefs {
             openai_platform_key: String::new(),
             openai_platform_model: String::new(),
             max_kb: 48,
+            routines: Default::default(),
         }
     }
 }

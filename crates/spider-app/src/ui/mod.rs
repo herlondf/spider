@@ -11,6 +11,7 @@ pub mod ai_search;
 pub mod ai_settings;
 pub mod ai_split;
 pub mod askpass;
+pub mod assistant;
 pub mod avatars;
 pub mod background;
 pub mod banner;

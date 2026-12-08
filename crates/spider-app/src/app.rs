@@ -8,6 +8,7 @@ use spider_core::forge;
 use spider_core::{RepoState, ops};
 
 mod ai;
+mod assistant;
 mod background;
 mod cloud;
 mod hosted;
@@ -137,6 +138,13 @@ fn startup_commands(spec: &str, tabs: &[RepoTab]) -> Vec<Command> {
             // ai:explain=N|diff=PATH|history=PATH|split (see `app/ai.rs`)
             "ai" => out.push(Command::Ai(crate::ai::AiCmd::Dev(arg.into()))),
             "terminal" => out.push(Command::Terminal(crate::terminal::TerminalCmd::Show)),
+            // assistant[:MESSAGE] opens the AI assistant panel (and asks).
+            "assistant" if arg.is_empty() => {
+                out.push(Command::Assistant(crate::assistant::AssistantCmd::Show))
+            }
+            "assistant" => out.push(Command::Assistant(crate::assistant::AssistantCmd::Ask(
+                arg.into(),
+            ))),
             "timeline" | "restore" | "learning" | "secrets" | "discard-all" => {
                 out.push(safety::dev_command(step))
             }
@@ -856,6 +864,7 @@ impl SpiderApp {
             Command::Safety(c) => self.handle_safety(c, ctx),
             Command::Ai(c) => self.handle_ai(c, ctx),
             Command::Terminal(c) => self.handle_terminal(c, ctx),
+            Command::Assistant(c) => self.handle_assistant(c, ctx),
             Command::FocusSearch => {
                 if let Some(t) = self.tab() {
                     t.view = View::History;
@@ -871,6 +880,7 @@ impl SpiderApp {
         // Tabs, Open Quickly and closing the Repository Manager tab.
         self.repo_shortcuts(ctx, cmds);
         self.terminal_shortcut(ctx, cmds);
+        self.assistant_shortcut(ctx, cmds);
         if pressed(A::Palette) {
             cmds.push(Command::ShowPalette);
         }
@@ -1117,6 +1127,7 @@ impl eframe::App for SpiderApp {
                 egui::Panel::top("banner").show(ui, |ui| self.banner(ui, &mut cmds));
             }
             self.ai_panel(ui, &mut cmds);
+            self.assistant_panel(ui, &mut cmds);
             self.terminal_panel(ui, &mut cmds);
             let settings = &mut self.settings;
             let tab = &mut self.tabs[self.active];

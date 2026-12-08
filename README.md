@@ -346,6 +346,32 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   them, then one job commits group by group after a restore point); **Write
   with AI** for pull request descriptions (also for stacked requests) and
   commit messages.
+- **AI assistant panel** (Ctrl+Shift+I, the robot button in the status bar,
+  View > AI assistant or the palette): a conversation on the right of each
+  repository tab, kept while the tab is open ("New conversation" starts
+  over), with Markdown answers streamed as they come, the "Local · model" /
+  "Cloud · service" badge and a Stop button. The first message carries the
+  branch, its upstream and a summary of the local changes; attach the
+  selected commit or the local diff. Secrets are masked before anything is
+  sent. The assistant reads the repository on its own (status, log with
+  filters, show and diff, branches, tags, stashes, worktrees, remotes, blame,
+  files of the working tree up to a size, history search) and can run any
+  git command, never another program: reading commands run at once, every
+  change shows a card with the exact command and the reason, and runs only
+  after you press Run, after a restore point, as a normal operation (live
+  output, Activity, notifications); its output goes back to the model.
+  Force pushes, remote deletions, `reset --hard`, `clean`, history rewrites
+  and other risky commands get a red warning. Declined commands are reported
+  to the model. It can also open the AI review of a branch and the new pull
+  request dialog filled in (you still create it). Providers without tools
+  (the CLI ones) answer with text only. **Routines** (Settings > AI >
+  Routines, each one can be turned off): found with git alone in the
+  background, no AI request: worktrees whose folder is gone or whose branch
+  is merged, local branches merged into the default branch or whose upstream
+  was deleted, "Do you want me to review the branch X?", commits not pushed
+  for days, old stashes, a merge or rebase stopped halfway. They show as
+  cards on top of the panel with a count on its button: run the fix (with
+  the same approval), ask the assistant, or "Don't ask again".
 - **Profiles**: per-repository name, email, SSH key and commit signing.
 - **Built-in terminal** (Ctrl+` or Ctrl+J, the toolbar's Terminal button, View >
   Terminal or the palette): a panel under the tab, across the sidebar and the
@@ -499,6 +525,7 @@ in Settings > Shortcuts. Defaults:
 | Show reflog | Ctrl+Shift+. |
 | Show / hide the commit details | Ctrl+Alt+D |
 | Show / focus / hide the built-in terminal | Ctrl+` or Ctrl+J |
+| Show / hide the AI assistant | Ctrl+Shift+I |
 | Large diff window (diff focused) / large commit details (commit list focused) | Space |
 | Copy commit info (commit list focused) | Ctrl+Shift+C |
 | External diff of the selected file | Ctrl+D |
@@ -608,7 +635,8 @@ Each tree-sitter grammar is a cargo feature of `spider-core` (`lang-rust`,
   repository: `diff:structural`; conflict editor: `conflict:PATH`; AI:
   `ai:ollama=URL,MODEL` (turns AI on with that server), `ai:explain=N`,
   `ai:diff=PATH`, `ai:history=PATH`, `ai:split`, `ai:suggest`,
-  `ai:search=TEXT`, `settings:ai`, see `app/ai.rs`).
+  `ai:search=TEXT`, `settings:ai`, see `app/ai.rs`; the assistant panel:
+  `assistant` or `assistant:MESSAGE`, see `app/assistant.rs`).
 - `SPIDER_WINDOW_SIZE=1000x700` sets the first window size (narrow layouts).
 - `SPIDER_HOVER=X,Y` moves the pointer there once, to screenshot hover states
   (tooltips, the commit preview card).

@@ -5,6 +5,7 @@
 mod account_sync;
 mod activity;
 mod ai;
+mod assistant;
 mod commands;
 mod common;
 mod details;
@@ -43,6 +44,7 @@ pub static TABLES: &[&[(&str, &str)]] = &[
     account_sync::T,
     activity::T,
     ai::T,
+    assistant::T,
     commands::T,
     common::T,
     details::T,

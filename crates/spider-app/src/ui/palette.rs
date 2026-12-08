@@ -264,6 +264,11 @@ fn commands_for(t: &RepoTab, settings: &Settings, list: &mut Vec<Entry>) {
             Action::ToggleTerminal,
             || Command::Terminal(crate::terminal::TerminalCmd::Toggle),
         ),
+        action(
+            t!("Show / hide the AI assistant"),
+            Action::ToggleAssistant,
+            || Command::Assistant(crate::assistant::AssistantCmd::Toggle),
+        ),
         action(t!("Open in terminal"), Action::Terminal, move || {
             Command::External(crate::external::Launch::Terminal { dir: path.clone() })
         }),
