@@ -66,6 +66,19 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0" date="2026-12-08">
+      <description>
+        <p>Ferrum is now Spider, with a new icon and a magenta accent. Your settings, restore points and stacks carry over.</p>
+        <ul>
+          <li>Built-in terminal, Git hooks editor and branch intents</li>
+          <li>Pull request review with CI checks</li>
+          <li>Team activity heatmap and a file timeline slider</li>
+          <li>AI assistant panel with suggestions, Anthropic and OpenAI sign-in</li>
+          <li>Google sign-in to sync settings, and a first-run setup wizard</li>
+          <li>Copies installed with the install command update themselves</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-11-09">
       <description>
         <p>First release.</p>
