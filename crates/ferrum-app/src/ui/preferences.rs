@@ -328,6 +328,17 @@ fn git_log(ui: &mut egui::Ui) {
 /// A round avatar with the person's initials, colored from the email.
 pub fn avatar(ui: &mut egui::Ui, name: &str, email: &str, size: f32) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
+    paint_avatar(ui.painter(), rect.center(), size, name, email);
+}
+
+/// Paints the avatar of [`avatar`] centered at `center`.
+pub fn paint_avatar(
+    painter: &egui::Painter,
+    center: egui::Pos2,
+    size: f32,
+    name: &str,
+    email: &str,
+) {
     let hash = email
         .trim()
         .to_lowercase()
@@ -335,9 +346,9 @@ pub fn avatar(ui: &mut egui::Ui, name: &str, email: &str, size: f32) {
         .fold(5381u32, |h, b| h.wrapping_mul(33) ^ u32::from(b));
     let hue = (hash % 360) as f32 / 360.0;
     let fill: Color32 = egui::ecolor::Hsva::new(hue, 0.45, 0.7, 1.0).into();
-    ui.painter().circle_filled(rect.center(), size / 2.0, fill);
-    ui.painter().text(
-        rect.center(),
+    painter.circle_filled(center, size / 2.0, fill);
+    painter.text(
+        center,
         egui::Align2::CENTER_CENTER,
         initials(name, email),
         egui::FontId::proportional(size * 0.4),

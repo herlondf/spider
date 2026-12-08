@@ -1,5 +1,6 @@
 //! File history (commits that touched a file or folder, with their diff),
-//! blame (see `blame_view`) and the history of a line range (`file_lines`).
+//! blame (see `blame_view`), the file timeline (`file_timeline`) and the
+//! history of a line range (`file_lines`).
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver};
@@ -13,7 +14,7 @@ use crate::command::{Command, Commands, Op};
 use crate::external::{self, Launch};
 use crate::tab::{RepoTab, View};
 use crate::ui::dialogs::Dialog;
-use crate::ui::{blame_view, diff_extra, diff_view, file_lines};
+use crate::ui::{blame_view, diff_extra, diff_view, file_lines, file_timeline};
 use crate::util::format_date;
 
 const HISTORY_ROW: f32 = 42.0;
@@ -81,6 +82,8 @@ pub enum Mode {
     Blame,
     /// History of a line range.
     Lines,
+    /// The file at each of its commits, with a slider.
+    Timeline,
 }
 
 /// What a diff in the history shows: one file between two commits.
@@ -114,6 +117,7 @@ pub struct FileView {
     file_sel: Option<usize>,
     pub(crate) blame: blame_view::BlameState,
     pub(crate) lines: Option<file_lines::LinesState>,
+    pub(crate) timeline: file_timeline::TimelineState,
 }
 
 /// What a view asks its owner to do after drawing.
@@ -137,7 +141,7 @@ impl FileView {
         static NEXT: AtomicU64 = AtomicU64::new(1);
         let path = path.trim_end_matches('/').to_owned();
         let is_folder = repo.is_folder("HEAD", &path);
-        let mode = if is_folder && mode == Mode::Blame {
+        let mode = if is_folder && matches!(mode, Mode::Blame | Mode::Timeline) {
             Mode::History
         } else {
             mode
@@ -159,6 +163,7 @@ impl FileView {
             files_key: None,
             file_sel: None,
             lines: None,
+            timeline: Default::default(),
         }
     }
 
@@ -198,6 +203,7 @@ impl FileView {
         self.files = Load::Idle;
         self.files_key = None;
         self.blame.reload();
+        self.timeline = Default::default();
         if let Some(l) = &mut self.lines {
             l.reload();
         }
@@ -212,7 +218,7 @@ pub fn open_mode(tab: &mut RepoTab, path: String, mode: Mode) {
     let path = path.trim_end_matches('/').to_owned();
     match &mut tab.file_view {
         Some(v) if v.path == path => {
-            if !(v.is_folder && mode == Mode::Blame) {
+            if !(v.is_folder && matches!(mode, Mode::Blame | Mode::Timeline)) {
                 v.mode = mode;
             }
         }
@@ -272,6 +278,14 @@ pub(crate) fn show_view(
             }
             None => view.mode = Mode::History,
         },
+        Mode::Timeline => {
+            if let Some(file_timeline::Act::InHistory(id)) =
+                file_timeline::show(ui, &tab.repo, view)
+                && !view.select_commit(id)
+            {
+                cmds.push(Command::SelectCommit(id));
+            }
+        }
         Mode::History => history_view(ui, tab, view, cmds, place),
     }
     out
@@ -314,6 +328,16 @@ fn toolbar(
             view.mode = Mode::Blame;
         }
         blame.on_disabled_hover_text(t!("Folders have no blame."));
+        let timeline = ui.add_enabled(
+            !view.is_folder,
+            egui::Button::selectable(view.mode == Mode::Timeline, t!("Timeline")),
+        );
+        if timeline.clicked() {
+            view.mode = Mode::Timeline;
+        }
+        timeline
+            .on_hover_text(t!("The file at each of its commits: drag the slider"))
+            .on_disabled_hover_text(t!("Folders have no timeline."));
         if let Some(l) = &view.lines
             && ui
                 .add(egui::Button::selectable(

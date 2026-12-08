@@ -1,5 +1,6 @@
-//! Blame of a file at any revision: back/forward navigation, a timeline of
-//! the file's commits, Go to line (Ctrl+G) and line selection.
+//! Blame of a file at any revision: back/forward navigation, the file
+//! timeline's slider of the file's commits, Go to line (Ctrl+G) and line
+//! selection.
 
 use std::collections::{HashMap, HashSet};
 
@@ -18,7 +19,6 @@ const AUTHOR_W: f32 = 140.0;
 const DATE_W: f32 = 82.0;
 const GUTTER_W: f32 = HASH_W + AUTHOR_W + DATE_W + 12.0;
 const NUMBER_W: f32 = 52.0;
-const TIMELINE_H: f32 = 24.0;
 
 /// A place in the blame: revision (`None`: the view's branch), path there and
 /// first visible line (0-based).
@@ -382,6 +382,7 @@ pub fn show(ui: &mut egui::Ui, tab: &RepoTab, view: &mut FileView, cmds: &mut Co
     let mut act = None;
     nav_bar(ui, view, &mut act);
 
+    let view_id = view.id;
     let entries = view.history.ok().map_or(&[][..], Vec::as_slice);
     let st = &mut view.blame;
     let in_blame: HashSet<Oid> = st
@@ -389,14 +390,28 @@ pub fn show(ui: &mut egui::Ui, tab: &RepoTab, view: &mut FileView, cmds: &mut Co
         .ok()
         .map(|d| d.commits.keys().copied().collect())
         .unwrap_or_default();
-    if entries.len() > 1
-        && let Some(i) = timeline(ui, entries, st.at.rev, &in_blame)
-    {
-        act = Some(Act::Navigate(Pos {
-            rev: Some(entries[i].commit.id),
-            path: entries[i].path.clone(),
-            line: st.top_line,
-        }));
+    if entries.len() > 1 {
+        // The file timeline's slider: a click (or the end of a drag) blames
+        // at that commit.
+        let current = match st.at.rev {
+            None => Some(0),
+            Some(id) => entries.iter().position(|e| e.commit.id == id),
+        };
+        let out = crate::ui::file_timeline::slider(
+            ui,
+            ("blame", view_id),
+            entries,
+            current,
+            &|i| in_blame.contains(&entries[i].commit.id),
+            &t!("Click to blame at this revision"),
+        );
+        if let Some(i) = out.picked {
+            act = Some(Act::Navigate(Pos {
+                rev: Some(entries[i].commit.id),
+                path: entries[i].path.clone(),
+                line: st.top_line,
+            }));
+        }
     }
 
     let dirty = st.at.rev.is_none()
@@ -557,103 +572,6 @@ fn lines_label(a: u32, b: u32) -> String {
     } else {
         t!("History of lines {}–{}", a, b)
     }
-}
-
-/// A strip with the file's commits, oldest on the left. Returns the index
-/// (in `entries`) of a clicked commit.
-fn timeline(
-    ui: &mut egui::Ui,
-    entries: &[FileCommit],
-    current: Option<Oid>,
-    in_blame: &HashSet<Oid>,
-) -> Option<usize> {
-    let (rect, resp) =
-        ui.allocate_exact_size(vec2(ui.available_width(), TIMELINE_H), Sense::click());
-    let visuals = ui.visuals().clone();
-    let painter = ui.painter_at(rect);
-    let label_w = 76.0;
-    let line = Rect::from_x_y_ranges(
-        rect.left() + label_w..=rect.right() - label_w,
-        rect.y_range(),
-    );
-    let y = rect.center().y;
-    painter.hline(
-        line.x_range(),
-        y,
-        (1.0, visuals.widgets.noninteractive.bg_stroke.color),
-    );
-    let n = entries.len();
-    let x_of = |k: usize| {
-        // k: position from the oldest.
-        if n <= 1 {
-            line.center().x
-        } else {
-            line.left() + line.width() * k as f32 / (n - 1) as f32
-        }
-    };
-    let oldest = &entries[n - 1].commit;
-    let newest = &entries[0].commit;
-    let weak = visuals.weak_text_color();
-    painter.text(
-        pos2(rect.left() + 2.0, y),
-        Align2::LEFT_CENTER,
-        format_day(oldest.time, oldest.offset_minutes),
-        FontId::proportional(11.0),
-        weak,
-    );
-    painter.text(
-        pos2(rect.right() - 2.0, y),
-        Align2::RIGHT_CENTER,
-        format_day(newest.time, newest.offset_minutes),
-        FontId::proportional(11.0),
-        weak,
-    );
-    let current = current.map_or(0, |id| {
-        entries
-            .iter()
-            .position(|e| e.commit.id == id)
-            .unwrap_or(usize::MAX)
-    });
-    let hovered = resp.hover_pos().and_then(|p| {
-        let k = ((p.x - line.left()) / line.width() * (n - 1) as f32).round();
-        let k = k.clamp(0.0, (n - 1) as f32) as usize;
-        ((x_of(k) - p.x).abs() < 10.0).then_some(n - 1 - k)
-    });
-    let accent = visuals.hyperlink_color;
-    for (i, e) in entries.iter().enumerate() {
-        let x = x_of(n - 1 - i);
-        let (r, color) = if i == current {
-            (6.0, visuals.selection.bg_fill)
-        } else if in_blame.contains(&e.commit.id) {
-            (4.0, accent)
-        } else {
-            (3.0, weak)
-        };
-        let r = if hovered == Some(i) { r + 2.0 } else { r };
-        painter.circle_filled(pos2(x, y), r, color);
-        if i == current {
-            painter.circle_stroke(pos2(x, y), r + 1.5, (1.5, visuals.text_color()));
-        }
-    }
-    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-    if let Some(i) = hovered {
-        let c = &entries[i].commit;
-        resp.clone().on_hover_ui_at_pointer(|ui| {
-            ui.strong(&c.summary);
-            ui.weak(format!(
-                "{} · {} · {}",
-                c.short_id(),
-                c.author,
-                format_date(c.time, c.offset_minutes)
-            ));
-            ui.weak(t!("Click to blame at this revision"));
-        });
-    } else {
-        resp.clone().on_hover_text(t!(
-            "Commits of this file: click one to blame at that revision"
-        ));
-    }
-    if resp.clicked() { hovered } else { None }
 }
 
 fn rows(ui: &mut egui::Ui, st: &mut BlameState, rev: &str, cmds: &mut Commands) -> Option<Act> {

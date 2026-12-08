@@ -176,6 +176,60 @@ fn insights_view_reads_hotspots_and_owners() {
 }
 
 #[test]
+fn team_heatmap_counts_weeks_and_filters_the_history() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path();
+    init(p);
+    commit(p, "a.txt", "1\n", "ana one");
+    commit(p, "a.txt", "1\n2\n", "ana two");
+    git(p, &["config", "user.name", "Bob"]);
+    git(p, &["config", "user.email", "bob@example.com"]);
+    commit(p, "b.txt", "b\n", "bob one");
+    let mut h = harness(p);
+    handle(&mut h, Command::SetView(View::Insights));
+    wait(&mut h, "insights", |app| {
+        app.tabs[0].insights.result().is_some()
+    });
+    h.get_by_label_contains("Team activity");
+    h.get_by_label("Lines changed").click();
+    frames(&mut h);
+    let ins = h.state().tabs[0].insights.result().unwrap().clone();
+    let hm = &ins.heatmap;
+    assert_eq!(hm.rows.len(), 2);
+    assert_eq!(ins.contributors[0].name, "Test", "most commits first");
+    assert_eq!(hm.row_total(0).commits, 2);
+    assert_eq!(hm.row_total(1).commits, 1);
+    let last = hm.weeks.len() - 1;
+    assert_eq!(hm.week_totals()[last].commits, 3, "all in this week");
+
+    // A click on Bob's cell: his commits of that week in the history.
+    let (filters, label) = crate::ui::insights::person_filters(
+        &ins.contributors[1],
+        (hm.weeks[last], hm.weeks[last] + 6),
+        "",
+    );
+    let ctx = h.ctx.clone();
+    crate::ui::ai_search::search_with(&mut h.state_mut().tabs[0], filters, label, &ctx);
+    frames(&mut h);
+    assert_eq!(h.state().tabs[0].view, View::History);
+    settle(&mut h);
+    wait(&mut h, "search", |app| {
+        app.tabs[0].history.visible.is_some()
+    });
+    let t = &h.state().tabs[0];
+    let shown: Vec<&str> = t
+        .history
+        .visible
+        .as_ref()
+        .unwrap()
+        .iter()
+        .map(|&i| t.commits[i].summary.as_str())
+        .collect();
+    assert_eq!(shown, ["bob one"]);
+    h.get_by_label_contains("From Insights");
+}
+
+#[test]
 fn cleanup_lists_big_files_and_deletes_merged_branches() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path();

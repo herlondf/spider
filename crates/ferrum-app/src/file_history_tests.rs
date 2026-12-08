@@ -242,3 +242,59 @@ fn line_history_from_a_commit_diff_and_separate_window() {
     frames(&mut h);
     assert!(h.state().tabs[0].file_tools.windows.is_empty());
 }
+
+fn timeline_shown(app: &FerrumApp, index: usize) -> bool {
+    let v = app.tabs[0].file_view.as_ref();
+    v.is_some_and(|v| {
+        v.timeline.shown_index() == Some(index) && v.timeline.shown_counts().is_some()
+    })
+}
+
+#[test]
+fn file_timeline_slider_steps_and_plays() {
+    let dir = history_repo();
+    let mut h = harness(dir.path());
+    frames(&mut h);
+    let ctx = h.ctx.clone();
+    h.state_mut()
+        .handle(Command::FileTimeline("f.txt".into()), &ctx);
+    frames(&mut h);
+    assert_eq!(view(&h).mode, Mode::Timeline);
+    wait(&mut h, |app| timeline_shown(app, 0));
+    // "third" changed line 20.
+    assert_eq!(view(&h).timeline.shown_counts(), Some((1, 1)));
+    h.get_by_label_contains("third");
+
+    // ← over the view: one commit older each time; the first adds all lines.
+    h.hover_at(egui::pos2(700.0, 600.0));
+    frames(&mut h);
+    h.key_press(Key::ArrowLeft);
+    wait(&mut h, |app| timeline_shown(app, 1));
+    h.get_by_label_contains("second");
+    h.key_press(Key::ArrowLeft);
+    wait(&mut h, |app| timeline_shown(app, 2));
+    assert_eq!(view(&h).timeline.shown_counts(), Some((40, 0)));
+    h.key_press(Key::ArrowLeft);
+    frames(&mut h);
+    assert_eq!(view(&h).timeline.index, 2, "stops at the oldest");
+
+    // Only the changes.
+    h.get_by_label("Changes").click();
+    frames(&mut h);
+    assert!(view(&h).timeline.show_diff);
+
+    // Play walks to the newest commit and stops.
+    h.get_by_label_contains("Play").click();
+    frames(&mut h);
+    assert!(view(&h).timeline.is_playing());
+    wait(&mut h, |app| {
+        let v = app.tabs[0].file_view.as_ref().unwrap();
+        !v.timeline.is_playing() && v.timeline.shown_index() == Some(0)
+    });
+
+    // The commit label selects it in the file history.
+    h.get_by_label_contains("third").click();
+    frames(&mut h);
+    assert_eq!(view(&h).mode, Mode::History);
+    assert_eq!(view(&h).selected, Some(0));
+}

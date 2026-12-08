@@ -846,6 +846,10 @@ fn files(
                     cmds.push(Command::Blame(f.path.clone()));
                     ui.close();
                 }
+                if ui.button(t!("File timeline")).clicked() {
+                    cmds.push(Command::FileTimeline(f.path.clone()));
+                    ui.close();
+                }
                 if f.kind != ferrum_core::ChangeKind::Deleted
                     && ui.button(t!("Save file…")).clicked()
                 {

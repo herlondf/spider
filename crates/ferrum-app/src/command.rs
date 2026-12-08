@@ -36,6 +36,8 @@ pub enum Command {
     /// Open the file history / blame view for a path.
     FileHistory(String),
     Blame(String),
+    /// Open the file timeline (the file at each of its commits).
+    FileTimeline(String),
     /// Open the conflict resolver for a path.
     ResolveConflict(String),
     /// Start planning an interactive rebase of the commits after `base` (`None` = root).

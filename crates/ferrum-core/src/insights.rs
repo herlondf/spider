@@ -21,6 +21,8 @@ const HALF_LIFE_DAYS: f64 = 90.0;
 const MAX_DIFF_SIZE: i64 = 2 * 1024 * 1024;
 /// Most contributors shown separately in the timeline; the rest are "others".
 pub const TIMELINE_AUTHORS: usize = 5;
+/// Most contributors with a row in the activity heatmap.
+pub const HEATMAP_AUTHORS: usize = 200;
 
 #[derive(Debug, Clone)]
 pub struct Options {
@@ -32,6 +34,8 @@ pub struct Options {
     pub max_commits: usize,
     /// "Now" for recency weights and buckets (unix seconds).
     pub now: i64,
+    /// Local time zone, for the weeks of the heatmap (minutes east of UTC).
+    pub offset_minutes: i32,
 }
 
 impl Default for Options {
@@ -44,6 +48,7 @@ impl Default for Options {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_secs() as i64)
                 .unwrap_or(0),
+            offset_minutes: crate::local_offset_minutes(),
         }
     }
 }
@@ -108,6 +113,82 @@ pub struct Bucket {
     pub by_author: Vec<u32>,
 }
 
+/// Commits and lines of one person in one week.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Cell {
+    pub commits: u32,
+    pub added: u64,
+    pub deleted: u64,
+}
+
+impl Cell {
+    fn add(&mut self, other: Cell) {
+        self.commits += other.commits;
+        self.added += other.added;
+        self.deleted += other.deleted;
+    }
+
+    /// The value shown: commits, or lines changed.
+    pub fn value(&self, lines: bool) -> u64 {
+        if lines {
+            self.added + self.deleted
+        } else {
+            self.commits as u64
+        }
+    }
+}
+
+/// Activity per contributor and week: the team heatmap.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Heatmap {
+    /// Monday of each week (local calendar) as days since 1970-01-01,
+    /// oldest first, without gaps.
+    pub weeks: Vec<i64>,
+    /// One row per contributor, in the order of `Insights::contributors`
+    /// (at most `HEATMAP_AUTHORS`), one cell per week.
+    pub rows: Vec<Vec<Cell>>,
+}
+
+impl Heatmap {
+    /// Totals of a contributor's row.
+    pub fn row_total(&self, row: usize) -> Cell {
+        let mut t = Cell::default();
+        for c in self.rows.get(row).map_or(&[][..], Vec::as_slice) {
+            t.add(*c);
+        }
+        t
+    }
+
+    /// Totals per week (of the rows kept).
+    pub fn week_totals(&self) -> Vec<Cell> {
+        let mut out = vec![Cell::default(); self.weeks.len()];
+        for row in &self.rows {
+            for (t, c) in out.iter_mut().zip(row) {
+                t.add(*c);
+            }
+        }
+        out
+    }
+
+    /// Largest cell value, for the color scale (at least 1).
+    pub fn max(&self, lines: bool) -> u64 {
+        self.rows
+            .iter()
+            .flatten()
+            .map(|c| c.value(lines))
+            .max()
+            .unwrap_or(0)
+            .max(1)
+    }
+}
+
+/// Monday of the week of `time` (unix seconds) in a time zone, as days
+/// since 1970-01-01 (a Thursday).
+pub fn week_of(time: i64, offset_minutes: i32) -> i64 {
+    let days = (time + offset_minutes as i64 * 60).div_euclid(DAY);
+    days - (days + 3).rem_euclid(7)
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Insights {
     /// Commits looked at (merges included).
@@ -124,6 +205,8 @@ pub struct Insights {
     /// Fewest people who together are the main author of more than half
     /// of the files (0 when no file changed).
     pub bus_factor: usize,
+    /// Commits per contributor and week.
+    pub heatmap: Heatmap,
 }
 
 impl Insights {
@@ -326,7 +409,37 @@ pub fn compute(path: &Path, opts: &Options, cancel: &AtomicBool) -> Result<Insig
     }
     out.files = list;
     buckets(&mut out, &events, opts);
+    out.heatmap = heatmap(&events, out.contributors.len(), opts);
     Ok(out)
+}
+
+/// Weeks from the start of the period (or the oldest commit) to now, one
+/// row per contributor.
+fn heatmap(events: &[(i64, usize, u64, u64)], people: usize, opts: &Options) -> Heatmap {
+    let Some(oldest) = events.iter().map(|e| e.0).min() else {
+        return Heatmap::default();
+    };
+    let off = opts.offset_minutes;
+    let first = week_of(opts.since.unwrap_or(oldest).min(oldest), off);
+    let last = week_of(opts.now, off).max(week_of(oldest, off));
+    let count = ((last - first) / 7 + 1) as usize;
+    let rows = people.min(HEATMAP_AUTHORS);
+    let mut out = Heatmap {
+        weeks: (0..count).map(|i| first + i as i64 * 7).collect(),
+        rows: vec![vec![Cell::default(); count]; rows],
+    };
+    for &(time, who, added, deleted) in events {
+        let Some(row) = out.rows.get_mut(who) else {
+            continue;
+        };
+        let i = ((week_of(time, off) - first) / 7).clamp(0, count as i64 - 1) as usize;
+        row[i].add(Cell {
+            commits: 1,
+            added,
+            deleted,
+        });
+    }
+    out
 }
 
 fn under(file: &str, prefix: &str) -> bool {
@@ -386,6 +499,7 @@ fn buckets(out: &mut Insights, events: &[(i64, usize, u64, u64)], opts: &Options
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cli::Git;
     use crate::testutil::TestRepo;
 
     fn commit_as(t: &TestRepo, who: &str, file: &str, content: &str, msg: &str) {
@@ -493,5 +607,116 @@ mod tests {
         assert_eq!(bucket_days(365 * DAY), 30);
         assert!(bucket_days(20 * 365 * DAY) >= 90);
         assert!(20 * 365 / bucket_days(20 * 365 * DAY) <= 61);
+    }
+
+    /// Commits `file` as `author` at `time` (author and committer date).
+    fn commit_at(t: &TestRepo, author: &str, file: &str, content: &str, time: i64) {
+        t.write(file, content);
+        t.git.run(&["add", "-A"]).unwrap();
+        let date = format!("@{time} +0000");
+        Git::new(t.path())
+            .with_env("GIT_COMMITTER_DATE", date.clone())
+            .run(&[
+                "commit", "-q", "--author", author, "--date", &date, "-m", file,
+            ])
+            .unwrap();
+    }
+
+    #[test]
+    fn heatmap_weeks_mailmap_and_path() {
+        // 2024-01-01 was a Monday.
+        let monday = 19_723 * DAY;
+        let t = TestRepo::new();
+        commit_at(
+            &t,
+            "Ana <ana@old.example>",
+            "src/a.rs",
+            "1\n2\n",
+            monday + 3600,
+        );
+        commit_at(
+            &t,
+            "Ana Silva <ana@example.com>",
+            "src/a.rs",
+            "1\n",
+            monday + 6 * DAY,
+        );
+        commit_at(
+            &t,
+            "Bob <bob@example.com>",
+            "docs/b.md",
+            "x\n",
+            monday + 7 * DAY,
+        );
+        commit_at(
+            &t,
+            "Bob <bob@example.com>",
+            "src/c.rs",
+            "x\n",
+            monday + 15 * DAY,
+        );
+        t.write(
+            ".mailmap",
+            "Ana Silva <ana@example.com> <ana@old.example>\n",
+        );
+        let opts = Options {
+            now: monday + 20 * DAY,
+            offset_minutes: 0,
+            ..Default::default()
+        };
+        let ins = compute(t.path(), &opts, &AtomicBool::new(false)).unwrap();
+        let hm = &ins.heatmap;
+        assert_eq!(hm.weeks, [19_723, 19_730, 19_737]);
+        assert_eq!(ins.contributors.len(), 2, "mailmap joins Ana's emails");
+        assert_eq!(hm.rows.len(), 2);
+        let ana = ins
+            .contributors
+            .iter()
+            .position(|c| c.name == "Ana Silva")
+            .unwrap();
+        let row = &hm.rows[ana];
+        assert_eq!(row[0].commits, 2, "Monday and Sunday are one week");
+        assert_eq!((row[0].added, row[0].deleted), (2, 1));
+        assert_eq!(row[1], Cell::default());
+        assert_eq!(hm.row_total(ana).commits, 2);
+        let weeks: Vec<u32> = hm.week_totals().iter().map(|c| c.commits).collect();
+        assert_eq!(weeks, [2, 1, 1]);
+        assert_eq!(hm.max(false), 2);
+        assert_eq!(hm.max(true), 3);
+
+        // Only src/: Bob's docs commit is left out; his week stays empty.
+        let opts = Options {
+            path: "src".into(),
+            ..opts
+        };
+        let ins = compute(t.path(), &opts, &AtomicBool::new(false)).unwrap();
+        let weeks: Vec<u32> = ins
+            .heatmap
+            .week_totals()
+            .iter()
+            .map(|c| c.commits)
+            .collect();
+        assert_eq!(weeks, [2, 0, 1]);
+
+        // A period starts the heatmap at its first week, even if empty.
+        let opts = Options {
+            since: Some(monday - 10 * DAY),
+            path: String::new(),
+            ..opts
+        };
+        let ins = compute(t.path(), &opts, &AtomicBool::new(false)).unwrap();
+        assert_eq!(ins.heatmap.weeks.first(), Some(&(19_723 - 14)));
+        assert_eq!(ins.heatmap.weeks.len(), 5);
+    }
+
+    #[test]
+    fn weeks_start_on_monday_in_local_time() {
+        let monday = 19_723 * DAY;
+        assert_eq!(week_of(monday, 0), 19_723);
+        assert_eq!(week_of(monday - 1, 0), 19_716, "Sunday night");
+        // 01:00 UTC on Monday is still Sunday at UTC-3.
+        assert_eq!(week_of(monday + 3600, -180), 19_716);
+        assert_eq!(week_of(monday - 3600, 120), 19_723);
+        assert_eq!(week_of(0, 0), -3, "1970-01-01 was a Thursday");
     }
 }

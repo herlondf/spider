@@ -40,6 +40,7 @@ pub mod empty_state;
 pub mod file_actions;
 pub mod file_finder;
 pub mod file_lines;
+pub mod file_timeline;
 pub mod file_tree;
 pub mod file_window;
 pub mod filter_combo;

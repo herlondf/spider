@@ -82,10 +82,6 @@ pub static T: &[(&str, &str)] = &[
         "Click to blame at this revision",
         "Clique para ver o blame nesta revisão",
     ),
-    (
-        "Commits of this file: click one to blame at that revision",
-        "Commits deste arquivo: clique em um para ver o blame naquela revisão",
-    ),
     ("Blame before this change", "Blame antes desta alteração"),
     (
         "Blame at the parent of the commit that last changed this line",
@@ -124,5 +120,50 @@ pub static T: &[(&str, &str)] = &[
     (
         "These lines are not committed yet.",
         "Estas linhas ainda não têm commit.",
+    ),
+    // ----- File timeline -----
+    ("File timeline", "Linha do tempo do arquivo"),
+    ("Timeline", "Linha do tempo"),
+    (
+        "The file at each of its commits: drag the slider",
+        "O arquivo em cada um dos seus commits: arraste o controle",
+    ),
+    (
+        "Folders have no timeline.",
+        "Pastas não têm linha do tempo.",
+    ),
+    (
+        "Drag to see the file at each commit",
+        "Arraste para ver o arquivo em cada commit",
+    ),
+    ("Play", "Reproduzir"),
+    ("Pause", "Pausar"),
+    (
+        "Step through the commits up to the newest",
+        "Percorre os commits até o mais recente",
+    ),
+    ("Older commit (←)", "Commit anterior (←)"),
+    ("Newer commit (→)", "Commit seguinte (→)"),
+    ("Whole file", "Arquivo inteiro"),
+    (
+        "Show this commit in the file history",
+        "Mostrar este commit no histórico do arquivo",
+    ),
+    ("(renamed from {})", "(renomeado de {})"),
+    (
+        "No commits changed this file.",
+        "Nenhum commit alterou este arquivo.",
+    ),
+    (
+        "The file is not in this commit.",
+        "O arquivo não está neste commit.",
+    ),
+    (
+        "Binary file: no lines to show.",
+        "Arquivo binário: não há linhas para mostrar.",
+    ),
+    (
+        "The file is too large to show ({} KB).",
+        "O arquivo é grande demais para mostrar ({} KB).",
     ),
 ];

@@ -311,4 +311,42 @@ pub static T: &[(&str, &str)] = &[
     ("Check out {} folders", "Fazer checkout de {} pastas"),
     ("Check out everything", "Fazer checkout de tudo"),
     ("(included)", "(incluída)"),
+    // ----- Team activity heatmap -----
+    ("Team activity", "Atividade da equipe"),
+    (
+        "per person and week; click a cell for its commits",
+        "por pessoa e semana; clique numa célula para ver os commits",
+    ),
+    ("Lines changed", "Linhas alteradas"),
+    ("Everyone", "Todos"),
+    ("Total", "Total"),
+    ("Less", "Menos"),
+    ("More", "Mais"),
+    (
+        "most in a week: {} commits",
+        "máximo numa semana: {} commits",
+    ),
+    ("most in a week: {} lines", "máximo numa semana: {} linhas"),
+    ("Show {} more", "Mostrar mais {}"),
+    ("Show fewer", "Mostrar menos"),
+    (
+        "{} people with fewer commits are left out",
+        "{} pessoas com menos commits ficaram de fora",
+    ),
+    (
+        "No activity in this period.",
+        "Nenhuma atividade neste período.",
+    ),
+    (
+        "Click for their commits in this period",
+        "Clique para ver os commits da pessoa neste período",
+    ),
+    (
+        "Click to show these commits in the history",
+        "Clique para mostrar estes commits no histórico",
+    ),
+    (
+        "From Insights. Edit the filters to search again.",
+        "Vindo de Insights. Edite os filtros para buscar de novo.",
+    ),
 ];

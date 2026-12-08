@@ -57,7 +57,7 @@ pub struct FerrumApp {
 
 /// Parses `FERRUM_START`, a `;`-separated list of steps used to open a specific
 /// screen for screenshots: `changes`, `history`, `commit:N` (N-th commit),
-/// `file:PATH`, `blame:PATH`, `lines:PATH:A-B`, `finder:TEXT`, `file-window`,
+/// `file:PATH`, `blame:PATH`, `file-timeline:PATH`, `lines:PATH:A-B`, `finder:TEXT`, `file-window`,
 /// `conflict:PATH`, `prs`, `rebase:N` (last N
 /// commits), `settings`, `settings:SECTION` (appearance, git, tools, shortcuts,
 /// commands...), `palette`, `palette:QUERY`, `menu:N` (main menu N),
@@ -98,6 +98,7 @@ fn startup_commands(spec: &str, tabs: &[RepoTab]) -> Vec<Command> {
             }
             "file" => out.push(Command::FileHistory(arg.into())),
             "blame" => out.push(Command::Blame(arg.into())),
+            "file-timeline" => out.push(Command::FileTimeline(arg.into())),
             "lines" | "finder" | "file-window" => {
                 out.push(crate::ui::file_window::dev_step(cmd, arg))
             }
@@ -659,6 +660,11 @@ impl FerrumApp {
             Command::Blame(path) => {
                 if let Some(t) = self.tab() {
                     blame::open(t, path, true);
+                }
+            }
+            Command::FileTimeline(path) => {
+                if let Some(t) = self.tab() {
+                    blame::open_mode(t, path, blame::Mode::Timeline);
                 }
             }
             Command::ResolveConflict(path) => {

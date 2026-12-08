@@ -113,6 +113,23 @@ fn poll(ask: &mut AskState) {
     }
 }
 
+/// Searches the current branch with ready filters (from the Insights
+/// heatmap): the History view shows them as chips, already run.
+pub fn search_with(tab: &mut RepoTab, filters: Filters, label: String, ctx: &egui::Context) {
+    let h = &mut tab.history;
+    h.ext.mode = crate::ui::history_model::SearchMode::Ask;
+    h.ext.scope_branch = true;
+    h.search = label.clone();
+    h.ext.ask = AskState {
+        filters: Some(filters),
+        query: label,
+        stream: None,
+        note: Some(t!("From Insights. Edit the filters to search again.")),
+    };
+    tab.view = crate::tab::View::History;
+    run(tab, ctx);
+}
+
 /// Runs `git log` with the filters as a job.
 pub fn run(tab: &mut RepoTab, ctx: &egui::Context) {
     let Some(filters) = tab

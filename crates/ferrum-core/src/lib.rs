@@ -18,6 +18,7 @@ pub mod config;
 pub mod conflict;
 pub mod diff;
 mod file_log;
+pub mod file_timeline;
 pub mod forge;
 pub mod gitflow;
 pub mod gitignore;

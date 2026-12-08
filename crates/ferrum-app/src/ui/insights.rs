@@ -1,6 +1,6 @@
 //! The Insights view (sidebar > Insights): hotspots and churn, who knows
-//! which file (bus factor), contributors over time and CODEOWNERS, with
-//! filters by period and path. Its other pages are the cleanup assistant
+//! which file (bus factor), contributors over time, the team activity
+//! heatmap and CODEOWNERS, with filters by period and path. Its other pages are the cleanup assistant
 //! (`cleanup.rs`) and sparse checkout (`sparse.rs`).
 
 use std::sync::Arc;
@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
 
 use eframe::egui::{self, Color32, Rect, RichText, Sense, pos2, vec2};
+use ferrum_core::ai::search::{Day, Filters};
 use ferrum_core::codeowners::CodeOwners;
 use ferrum_core::insights::{self, Insights, TIMELINE_AUTHORS};
 
@@ -71,8 +72,30 @@ pub struct InsightsState {
     loaded_for: Option<(Period, String, Option<ferrum_core::Oid>)>,
     owners: Option<Option<CodeOwners>>,
     owner_query: String,
+    heat: HeatmapUi,
     pub cleanup: crate::ui::cleanup::CleanupState,
     pub sparse: crate::ui::sparse::SparseUi,
+}
+
+/// Rows shown in the team heatmap at first, and added by "Show more".
+const HEAT_ROWS: usize = 10;
+const HEAT_MORE: usize = 20;
+
+/// Options of the team heatmap.
+pub struct HeatmapUi {
+    /// Lines changed instead of commits.
+    pub lines: bool,
+    /// Contributors shown.
+    pub rows: usize,
+}
+
+impl Default for HeatmapUi {
+    fn default() -> Self {
+        Self {
+            lines: false,
+            rows: HEAT_ROWS,
+        }
+    }
 }
 
 impl InsightsState {
@@ -178,11 +201,19 @@ fn insights_page(ui: &mut egui::Ui, tab: &mut RepoTab, cmds: &mut Commands) {
     filters(ui, tab);
     ui.add_space(theme::SPACE_M);
     let mut owner_query = std::mem::take(&mut tab.insights.owner_query);
-    body(ui, &tab.insights, &mut owner_query, cmds);
+    let mut heat = std::mem::take(&mut tab.insights.heat);
+    body(ui, &tab.insights, &mut owner_query, &mut heat, cmds);
     tab.insights.owner_query = owner_query;
+    tab.insights.heat = heat;
 }
 
-fn body(ui: &mut egui::Ui, st: &InsightsState, owner_query: &mut String, cmds: &mut Commands) {
+fn body(
+    ui: &mut egui::Ui,
+    st: &InsightsState,
+    owner_query: &mut String,
+    heat: &mut HeatmapUi,
+    cmds: &mut Commands,
+) {
     let ins = match &st.result {
         None => {
             ui.horizontal(|ui| {
@@ -257,6 +288,13 @@ fn body(ui: &mut egui::Ui, st: &InsightsState, owner_query: &mut String, cmds: &
                 ui.add_space(theme::SPACE_M);
                 contributors(ui, ins);
             });
+            ui.add_space(theme::SPACE_L);
+            section(
+                ui,
+                &t!("Team activity"),
+                &t!("per person and week; click a cell for its commits"),
+                |ui| team_heatmap(ui, ins, &st.applied_path, heat, cmds),
+            );
             ui.add_space(theme::SPACE_XL);
         });
 }
@@ -811,6 +849,408 @@ fn contributors(ui: &mut egui::Ui, ins: &Insights) {
     }
 }
 
+// ----- Team activity heatmap -----
+
+const HEAT_ROW_H: f32 = 22.0;
+const HEAT_HEADER_H: f32 = 18.0;
+const HEAT_NAME_W: f32 = 170.0;
+const HEAT_TOTAL_W: f32 = 84.0;
+/// Steps of the sequential scale, from the faintest to the accent.
+const HEAT_LEVELS: [f32; 4] = [0.3, 0.52, 0.76, 1.0];
+
+/// `a` mixed into `b` by `t` (0: `a`, 1: `b`).
+fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+    let l = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
+    Color32::from_rgb(l(a.r(), b.r()), l(a.g(), b.g()), l(a.b(), b.b()))
+}
+
+/// Level (1..=4, 0 for nothing) of a value: square root, so a few busy
+/// weeks do not wash out the rest.
+fn heat_level(value: u64, max: u64) -> usize {
+    if value == 0 {
+        return 0;
+    }
+    let t = (value as f32 / max.max(1) as f32).sqrt();
+    ((t * HEAT_LEVELS.len() as f32).ceil() as usize).clamp(1, HEAT_LEVELS.len())
+}
+
+/// The color of a level: from the card background towards the accent, so
+/// it follows the theme (dark, light, high contrast) and its accent.
+fn heat_color(ui: &egui::Ui, level: usize) -> Color32 {
+    let v = ui.visuals();
+    if level == 0 {
+        return v.widgets.inactive.weak_bg_fill;
+    }
+    mix(v.faint_bg_color, theme::accent(ui), HEAT_LEVELS[level - 1])
+}
+
+/// The value of a cell as text: "3 commits" or "+10 −2".
+fn cell_text(c: &insights::Cell, lines: bool) -> String {
+    if lines {
+        format!("+{} −{}", c.added, c.deleted)
+    } else {
+        t!("{} commits", c.commits)
+    }
+}
+
+/// History filters for a person's commits between two days (since
+/// 1970-01-01), with the text shown in the search field.
+pub(crate) fn person_filters(
+    c: &insights::Contributor,
+    span: (i64, i64),
+    path: &str,
+) -> (Filters, String) {
+    let (since, until) = (Day::from_days(span.0), Day::from_days(span.1));
+    let filters = Filters {
+        // git log applies the .mailmap to --author, like Insights.
+        author: if c.email.is_empty() {
+            c.name.clone()
+        } else {
+            c.email.clone()
+        },
+        since: since.format(),
+        until: until.format(),
+        path: path.to_owned(),
+        ..Default::default()
+    };
+    let label = format!("{} · {} – {}", c.name, since.format(), until.format());
+    (filters, label)
+}
+
+/// Shows a person's commits in the History view, as Ask filters.
+fn filter_history(
+    ctx: &egui::Context,
+    cmds: &mut Commands,
+    c: &insights::Contributor,
+    span: (i64, i64),
+    path: &str,
+) {
+    let (filters, label) = person_filters(c, span, path);
+    let ctx = ctx.clone();
+    cmds.push(crate::ui::history_options::cmd(move |t, _| {
+        crate::ui::ai_search::search_with(t, filters, label, &ctx)
+    }));
+}
+
+/// A single-line text truncated to `width`.
+fn truncated(
+    ui: &egui::Ui,
+    text: &str,
+    size: f32,
+    color: Color32,
+    width: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let mut job = egui::text::LayoutJob::simple_singleline(
+        text.to_owned(),
+        egui::FontId::proportional(size),
+        color,
+    );
+    job.wrap = egui::text::TextWrapping::truncate_at_width(width);
+    ui.fonts_mut(|f| f.layout_job(job))
+}
+
+/// Commits (or lines) per contributor and week: names on the left, one
+/// column per week (scrolling when there are many), totals on the right
+/// and per week in the last row.
+fn team_heatmap(
+    ui: &mut egui::Ui,
+    ins: &Insights,
+    path: &str,
+    heat: &mut HeatmapUi,
+    cmds: &mut Commands,
+) {
+    let hm = &ins.heatmap;
+    if hm.weeks.is_empty() || hm.rows.is_empty() {
+        ui.weak(t!("No activity in this period."));
+        return;
+    }
+    ui.horizontal(|ui| {
+        if chip(ui, !heat.lines, &t!("Commits"), None).clicked() {
+            heat.lines = false;
+        }
+        if chip(ui, heat.lines, &t!("Lines changed"), None).clicked() {
+            heat.lines = true;
+        }
+    });
+    ui.add_space(theme::SPACE_S);
+    let lines = heat.lines;
+    let max = hm.max(lines);
+    let shown = heat.rows.clamp(1, hm.rows.len());
+    let weeks = hm.weeks.len();
+    let room = (ui.available_width() - HEAT_NAME_W - HEAT_TOTAL_W - 12.0).max(120.0);
+    let step = (room / weeks as f32).clamp(9.0, 20.0);
+    let gap = if step >= 12.0 { 2.0 } else { 1.0 };
+    let height = HEAT_HEADER_H + HEAT_ROW_H * (shown + 1) as f32;
+    let week_totals = hm.week_totals();
+    let max_week = week_totals
+        .iter()
+        .map(|c| c.value(lines))
+        .max()
+        .unwrap_or(0)
+        .max(1);
+    let v = ui.visuals().clone();
+    let weak = v.weak_text_color();
+    let small = egui::FontId::proportional(11.0);
+    let mut clicked: Option<(usize, (i64, i64))> = None;
+    let whole = (hm.weeks[0], hm.weeks[weeks - 1] + 6);
+
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        // Names.
+        let (rect, resp) = ui.allocate_exact_size(vec2(HEAT_NAME_W, height), Sense::click());
+        let p = ui.painter_at(rect);
+        for (i, c) in ins.contributors.iter().take(shown).enumerate() {
+            let y = rect.top() + HEAT_HEADER_H + HEAT_ROW_H * (i as f32 + 0.5);
+            crate::ui::preferences::paint_avatar(
+                &p,
+                pos2(rect.left() + 9.0, y),
+                16.0,
+                &c.name,
+                &c.email,
+            );
+            let g = truncated(ui, &c.name, 12.5, v.text_color(), HEAT_NAME_W - 26.0);
+            p.galley(
+                pos2(rect.left() + 22.0, y - g.size().y / 2.0),
+                g,
+                v.text_color(),
+            );
+        }
+        p.text(
+            pos2(rect.left() + 22.0, rect.bottom() - HEAT_ROW_H / 2.0),
+            egui::Align2::LEFT_CENTER,
+            t!("Everyone"),
+            small.clone(),
+            weak,
+        );
+        let row = resp.hover_pos().and_then(|pt| {
+            let r = ((pt.y - rect.top() - HEAT_HEADER_H) / HEAT_ROW_H).floor();
+            (r >= 0.0 && (r as usize) < shown).then_some(r as usize)
+        });
+        if let Some(i) = row {
+            let c = &ins.contributors[i];
+            let resp = resp
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(format!(
+                    "{}\n{}\n{}",
+                    c.name,
+                    c.email,
+                    t!("Click for their commits in this period")
+                ));
+            if resp.clicked() {
+                clicked = Some((i, whole));
+            }
+        }
+
+        // Cells, scrolling sideways when the weeks do not fit (newest in view).
+        egui::ScrollArea::horizontal()
+            .id_salt("team-heatmap")
+            .max_width(room)
+            .stick_to_right(true)
+            .show(ui, |ui| {
+                let (rect, resp) =
+                    ui.allocate_exact_size(vec2(step * weeks as f32, height), Sense::click());
+                let p = ui.painter_at(rect.expand(2.0));
+                // Month names where a month starts, when there is room.
+                let mut free_x = f32::NEG_INFINITY;
+                let mut prev = None;
+                for (k, &w) in hm.weeks.iter().enumerate() {
+                    let day = Day::from_days(w + 6);
+                    if prev == Some(day.month) {
+                        continue;
+                    }
+                    prev = Some(day.month);
+                    let x = rect.left() + k as f32 * step;
+                    if x < free_x {
+                        continue;
+                    }
+                    let mut label = month_name(day.month);
+                    if day.month == 1 || k == 0 {
+                        label = format!("{label} {}", day.year);
+                    }
+                    let r = p.text(
+                        pos2(x, rect.top() + HEAT_HEADER_H / 2.0),
+                        egui::Align2::LEFT_CENTER,
+                        label,
+                        small.clone(),
+                        weak,
+                    );
+                    free_x = r.right() + 6.0;
+                }
+                let cell = |row: usize, k: usize| {
+                    Rect::from_min_size(
+                        pos2(
+                            rect.left() + k as f32 * step,
+                            rect.top() + HEAT_HEADER_H + row as f32 * HEAT_ROW_H + 2.0,
+                        ),
+                        vec2(step - gap, HEAT_ROW_H - 4.0),
+                    )
+                };
+                for (i, row) in hm.rows.iter().take(shown).enumerate() {
+                    for (k, c) in row.iter().enumerate() {
+                        let level = heat_level(c.value(lines), max);
+                        p.rect_filled(cell(i, k), 2.0, heat_color(ui, level));
+                    }
+                }
+                // Week totals: bars in the last row.
+                let base = rect.bottom() - 2.0;
+                for (k, c) in week_totals.iter().enumerate() {
+                    let val = c.value(lines);
+                    if val == 0 {
+                        continue;
+                    }
+                    let h = (val as f32 / max_week as f32 * (HEAT_ROW_H - 6.0)).max(2.0);
+                    let r = Rect::from_min_max(
+                        pos2(rect.left() + k as f32 * step, base - h),
+                        pos2(rect.left() + (k + 1) as f32 * step - gap, base),
+                    );
+                    p.rect_filled(r, 1.0, weak.gamma_multiply(0.7));
+                }
+                let hovered = resp.hover_pos().and_then(|pt| {
+                    let k = ((pt.x - rect.left()) / step).floor();
+                    let r = ((pt.y - rect.top() - HEAT_HEADER_H) / HEAT_ROW_H).floor();
+                    (k >= 0.0 && (k as usize) < weeks && r >= 0.0 && (r as usize) <= shown)
+                        .then_some((r as usize, k as usize))
+                });
+                let Some((r, k)) = hovered else {
+                    return;
+                };
+                let total = r == shown;
+                let first = Day::from_days(hm.weeks[k]);
+                let last = Day::from_days(hm.weeks[k] + 6);
+                let range = format!("{} – {}", first.format(), last.format());
+                if !total {
+                    p.rect_stroke(
+                        cell(r, k).expand(1.0),
+                        2.0,
+                        (1.5, v.strong_text_color()),
+                        egui::StrokeKind::Outside,
+                    );
+                }
+                let c = if total { week_totals[k] } else { hm.rows[r][k] };
+                let who = if total {
+                    t!("Everyone")
+                } else {
+                    ins.contributors[r].name.clone()
+                };
+                let can_click = !total && c.commits > 0;
+                let resp = resp.on_hover_ui_at_pointer(|ui| {
+                    ui.label(theme::strong(&who));
+                    ui.weak(&range);
+                    ui.label(t!("{} commits", c.commits));
+                    ui.horizontal(|ui| {
+                        ui.colored_label(crate::util::added_color(ui), format!("+{}", c.added));
+                        ui.colored_label(crate::util::removed_color(ui), format!("−{}", c.deleted));
+                    });
+                    if can_click {
+                        ui.weak(t!("Click to show these commits in the history"));
+                    }
+                });
+                if can_click {
+                    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+                    if resp.clicked() {
+                        clicked = Some((r, (hm.weeks[k], hm.weeks[k] + 6)));
+                    }
+                }
+            });
+
+        // Row totals.
+        let (rect, _) = ui.allocate_exact_size(vec2(HEAT_TOTAL_W, height), Sense::hover());
+        let p = ui.painter_at(rect);
+        p.text(
+            pos2(rect.right(), rect.top() + HEAT_HEADER_H / 2.0),
+            egui::Align2::RIGHT_CENTER,
+            t!("Total"),
+            small.clone(),
+            weak,
+        );
+        for i in 0..shown {
+            let y = rect.top() + HEAT_HEADER_H + HEAT_ROW_H * (i as f32 + 0.5);
+            p.text(
+                pos2(rect.right(), y),
+                egui::Align2::RIGHT_CENTER,
+                cell_text(&hm.row_total(i), lines),
+                egui::FontId::proportional(12.0),
+                v.text_color(),
+            );
+        }
+        let all = week_totals
+            .iter()
+            .fold(insights::Cell::default(), |a, c| insights::Cell {
+                commits: a.commits + c.commits,
+                added: a.added + c.added,
+                deleted: a.deleted + c.deleted,
+            });
+        p.text(
+            pos2(rect.right(), rect.bottom() - HEAT_ROW_H / 2.0),
+            egui::Align2::RIGHT_CENTER,
+            cell_text(&all, lines),
+            small.clone(),
+            weak,
+        );
+    });
+
+    if let Some((i, span)) = clicked
+        && let Some(c) = ins.contributors.get(i)
+    {
+        filter_history(ui.ctx(), cmds, c, span, path);
+    }
+
+    // Legend of the scale, and more rows.
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 3.0;
+        ui.weak(t!("Less"));
+        for level in 0..=HEAT_LEVELS.len() {
+            let (r, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+            ui.painter().rect_filled(r, 2.0, heat_color(ui, level));
+        }
+        ui.weak(t!("More"));
+        ui.add_space(theme::SPACE_S);
+        ui.weak(if lines {
+            t!("most in a week: {} lines", max)
+        } else {
+            t!("most in a week: {} commits", max)
+        });
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let left = hm.rows.len() - shown;
+            if left > 0
+                && ui
+                    .small_button(t!("Show {} more", left.min(HEAT_MORE)))
+                    .clicked()
+            {
+                heat.rows = shown + left.min(HEAT_MORE);
+            }
+            if shown > HEAT_ROWS && ui.small_button(t!("Show fewer")).clicked() {
+                heat.rows = HEAT_ROWS;
+            }
+            if ins.contributors.len() > hm.rows.len() {
+                ui.weak(t!(
+                    "{} people with fewer commits are left out",
+                    ins.contributors.len() - hm.rows.len()
+                ));
+            }
+        });
+    });
+}
+
+/// Short month name ("Jan"), translated.
+fn month_name(m: u32) -> String {
+    let full = match m {
+        1 => t!("January"),
+        2 => t!("February"),
+        3 => t!("March"),
+        4 => t!("April"),
+        5 => t!("May"),
+        6 => t!("June"),
+        7 => t!("July"),
+        8 => t!("August"),
+        9 => t!("September"),
+        10 => t!("October"),
+        11 => t!("November"),
+        _ => t!("December"),
+    };
+    full.chars().take(3).collect()
+}
+
 /// Command palette entries for the view.
 pub fn palette_entries(
     _: &crate::settings::Settings,
@@ -835,6 +1275,38 @@ pub fn palette_entries(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn heat_levels_use_the_whole_scale() {
+        assert_eq!(heat_level(0, 10), 0);
+        assert_eq!(heat_level(1, 100), 1);
+        assert_eq!(heat_level(10, 10), 4);
+        assert_eq!(heat_level(50, 10), 4);
+        assert!(heat_level(3, 10) < heat_level(7, 10));
+        assert_eq!(month_name(2).chars().count(), 3);
+    }
+
+    #[test]
+    fn person_filters_cover_the_week() {
+        let c = insights::Contributor {
+            name: "Ana".into(),
+            email: "ana@example.com".into(),
+            ..Default::default()
+        };
+        let (f, label) = person_filters(&c, (19_723, 19_729), "src");
+        assert_eq!(f.author, "ana@example.com");
+        assert_eq!(
+            (f.since.as_str(), f.until.as_str()),
+            ("2024-01-01", "2024-01-07")
+        );
+        assert_eq!(f.path, "src");
+        assert_eq!(label, "Ana · 2024-01-01 – 2024-01-07");
+        let nameless = insights::Contributor {
+            name: "Bob".into(),
+            ..Default::default()
+        };
+        assert_eq!(person_filters(&nameless, (0, 6), "").0.author, "Bob");
+    }
 
     #[test]
     fn periods_have_days() {

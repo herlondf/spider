@@ -34,6 +34,7 @@ pub const SOURCES: &[&str] = &[
     include_str!("ui/blame_view.rs"),
     include_str!("ui/file_finder.rs"),
     include_str!("ui/file_lines.rs"),
+    include_str!("ui/file_timeline.rs"),
     include_str!("ui/file_window.rs"),
     include_str!("i18n/pt_br/file_history.rs"),
     include_str!("ui/changes.rs"),

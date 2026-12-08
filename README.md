@@ -55,8 +55,11 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   period (30 days to all time) and a path: **hotspots** (files changed most
   often and recently) with a churn chart of lines added and deleted,
   **knowledge risk** (files mostly changed by one person) and the **bus
-  factor**, **contributors over time** (stacked per person), and **code
-  owners** from CODEOWNERS (who owns a path). Computed with libgit2 in the
+  factor**, **contributors over time** (stacked per person), **team
+  activity** (a heatmap of each person's commits or changed lines per week,
+  with month labels and totals per person and per week; click a cell to see
+  those commits in the history), and **code owners** from CODEOWNERS (who
+  owns a path). People are joined by `.mailmap`. Computed with libgit2 in the
   background; click a file for its history.
 - **Cleanup assistant** (Insights > Cleanup): the **largest files in history**
   (size, versions, commits, still in HEAD or not) with advice (Git LFS, with
@@ -250,9 +253,13 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
 - **File history and blame** (follows renames): history of files and folders
   on any branch, compare two revisions (Ctrl+click), open them in the external
   diff tool, reset a file to a revision (with undo); blame at any revision with
-  back/forward, the gutter colored by line age (with a legend), a timeline of
+  back/forward, the gutter colored by line age (with a legend), a slider of
   the file's commits, "blame before this change"
-  and Go to line; history of a range of lines (`git log -L`) from the blame or
+  and Go to line; the **file timeline** (Timeline, or "File timeline" in file
+  menus): drag the slider (one tick per commit) to see the file as it was at
+  each commit, with the lines changed since the one before highlighted (or
+  only those changes); ← / → step one commit, Play walks to the newest, and
+  revisions load in the background while you drag; history of a range of lines (`git log -L`) from the blame or
   any diff line's menu; a separate window per file; "File history…" in the
   command palette finds files and folders by name.
 - **Hosted services**: accounts for GitHub (and Enterprise), GitLab (and

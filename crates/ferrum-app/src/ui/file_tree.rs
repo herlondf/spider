@@ -345,6 +345,10 @@ fn entry_menu(ui: &mut egui::Ui, repo: &Repo, e: &TreeEntry, cmds: &mut Commands
         cmds.push(Command::Blame(e.path.clone()));
         ui.close();
     }
+    if e.kind != EntryKind::Dir && ui.button(t!("File timeline")).clicked() {
+        cmds.push(Command::FileTimeline(e.path.clone()));
+        ui.close();
+    }
     ui.separator();
     file_actions::workdir_menu(ui, repo.path(), &e.path, cmds);
 }
