@@ -11,6 +11,16 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   corners, accent-colored main buttons in dialogs, and Compact / Comfortable
   density (Settings > Appearance). Inter for the interface, JetBrains Mono for
   code and Phosphor icons, all embedded (see `crates/spider-app/assets/fonts`).
+- **Account & Sync** (Settings > Account & Sync, File > Account & Sync…):
+  sign in with Google and the same preferences, shortcuts, custom commands, AI
+  settings, profiles, hosted accounts and repository list (names, colors,
+  groups, issue links, workspaces) follow you to every computer. They live in
+  a hidden folder of your own Google Drive (no Spider server); tokens and API
+  keys are encrypted with a sync password only you know (Argon2id +
+  XChaCha20-Poly1305), or not synced at all. Repositories from other computers
+  that are not cloned here are listed in the Repository Manager with a Clone
+  button. Self-built copies need a Google OAuth client: see
+  [docs/google-sync.md](docs/google-sync.md).
 - **Main menu bar**: File, Edit, View, Repository, Window and Help, with every
   item's shortcut (from Settings > Shortcuts). F10 opens the first menu,
   Alt + the underlined letter opens a menu, Left / Right switch menus. It can be

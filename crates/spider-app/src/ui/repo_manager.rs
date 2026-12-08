@@ -113,6 +113,7 @@ pub fn show(
                 workspaces(ui, m, &mut settings.library, cmds);
                 ui.add_space(theme::SPACE_XL);
                 sources(ui, &mut settings.library, scanning, cmds);
+                crate::ui::sync::not_cloned(ui, settings, cmds);
             });
         });
     egui::CentralPanel::default_margins().show(ui, |ui| {

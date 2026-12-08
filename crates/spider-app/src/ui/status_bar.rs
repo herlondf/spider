@@ -33,6 +33,7 @@ pub fn show(
     ui: &mut egui::Ui,
     tab: Option<&RepoTab>,
     global_job: Option<&Job>,
+    cloud: Option<&crate::cloud::Indicator>,
     cmds: &mut Commands,
 ) {
     ui.horizontal(|ui| {
@@ -55,6 +56,9 @@ pub fn show(
                 .clicked()
             {
                 cmds.push(Command::ShowActivity);
+            }
+            if let Some(cloud) = cloud {
+                crate::ui::sync::status(ui, cloud, cmds);
             }
             let Some(tab) = tab else { return };
             identity(ui, tab, cmds);

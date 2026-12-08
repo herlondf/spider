@@ -87,6 +87,8 @@ pub enum Command {
     Ai(crate::ai::AiCmd),
     /// The built-in terminal of the active tab (see `terminal`).
     Terminal(crate::terminal::TerminalCmd),
+    /// Google sign-in and settings sync (see `cloud.rs`).
+    Cloud(crate::cloud::CloudCmd),
 }
 
 pub enum DevStep {

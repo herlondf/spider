@@ -9,6 +9,7 @@ use spider_core::{RepoState, ops};
 
 mod ai;
 mod background;
+mod cloud;
 mod hosted;
 mod parts;
 mod repos;
@@ -54,6 +55,8 @@ pub struct SpiderApp {
     /// Operation timeline, secrets warning, learning panel.
     safety: safety::State,
     ai: ai::State,
+    /// Google sign-in and settings sync while the app runs.
+    pub(crate) cloud: crate::cloud::Runtime,
 }
 
 /// Parses `SPIDER_START`, a `;`-separated list of steps used to open a specific
@@ -280,6 +283,7 @@ impl SpiderApp {
             toasts: Default::default(),
             safety: Default::default(),
             ai: Default::default(),
+            cloud: Default::default(),
         };
         // Repositories given on the command line replace the saved session.
         let (to_open, active) = if paths.is_empty() {
@@ -833,6 +837,7 @@ impl SpiderApp {
                 }
             }
             Command::Hosted(c) => self.handle_hosted(c, ctx),
+            Command::Cloud(c) => self.handle_cloud(c, ctx),
             Command::Safety(c) => self.handle_safety(c, ctx),
             Command::Ai(c) => self.handle_ai(c, ctx),
             Command::Terminal(c) => self.handle_terminal(c, ctx),
@@ -993,7 +998,8 @@ impl SpiderApp {
             .tabs
             .get(self.active)
             .filter(|_| !self.repos.home_active);
-        crate::ui::status_bar::show(ui, tab, self.global_job.as_ref(), cmds);
+        let cloud = self.cloud.indicator(&self.settings.cloud);
+        crate::ui::status_bar::show(ui, tab, self.global_job.as_ref(), cloud.as_ref(), cmds);
     }
 
     fn banner(&mut self, ui: &mut egui::Ui, cmds: &mut Commands) {
@@ -1024,6 +1030,7 @@ impl eframe::App for SpiderApp {
         self.background_tick(&ctx);
         self.repos_tick(&ctx);
         self.hosted_tick(&ctx);
+        self.cloud_tick(&ctx);
 
         let mut cmds = Commands::default();
         for c in std::mem::take(&mut self.startup) {
@@ -1173,6 +1180,7 @@ impl eframe::App for SpiderApp {
             &ctx,
             &mut self.settings_window,
             &mut self.settings,
+            &self.cloud,
             &mut cmds,
         );
         let names: Vec<String> = self.tabs.iter().map(|t| t.name.clone()).collect();

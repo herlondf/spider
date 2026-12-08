@@ -184,6 +184,9 @@ pub struct Settings {
     /// The built-in terminal (Settings > Tools).
     #[serde(default)]
     pub terminal: crate::terminal::TerminalSettings,
+    /// Google account and settings sync (Settings > Account & Sync).
+    #[serde(default)]
+    pub cloud: crate::cloud::CloudSettings,
 }
 
 /// File watching, refreshes, notifications and update checks.
@@ -252,6 +255,7 @@ impl Default for Settings {
             palette_recent: Vec::new(),
             safety: Default::default(),
             terminal: Default::default(),
+            cloud: Default::default(),
         }
     }
 }

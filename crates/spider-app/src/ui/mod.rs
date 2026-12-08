@@ -88,6 +88,7 @@ pub mod stats;
 pub mod status_bar;
 pub mod structural_view;
 pub mod submodules;
+pub mod sync;
 pub mod sync_dialogs;
 pub mod sync_ui;
 pub mod tabs;

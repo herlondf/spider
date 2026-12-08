@@ -20,6 +20,7 @@ enum Section {
     Commit,
     Ai,
     Accounts,
+    Sync,
     Ssh,
     Shortcuts,
     Commands,
@@ -28,7 +29,7 @@ enum Section {
 }
 
 impl Section {
-    const ALL: [Section; 13] = [
+    const ALL: [Section; 14] = [
         Section::General,
         Section::Appearance,
         Section::Git,
@@ -37,6 +38,7 @@ impl Section {
         Section::Commit,
         Section::Ai,
         Section::Accounts,
+        Section::Sync,
         Section::Ssh,
         Section::Shortcuts,
         Section::Commands,
@@ -54,6 +56,7 @@ impl Section {
             Section::Commit => t!("✔ Commit"),
             Section::Ai => t!("💡 AI"),
             Section::Accounts => t!("☁ Accounts"),
+            Section::Sync => t!("↻ Account & Sync"),
             Section::Ssh => t!("🔐 SSH keys"),
             Section::Shortcuts => t!("⌘ Shortcuts"),
             Section::Commands => t!("▶ Custom commands"),
@@ -74,6 +77,7 @@ pub struct SettingsWindow {
     git_version: Option<Option<String>>,
     prefs: crate::ui::preferences::State,
     accounts: crate::ui::accounts::State,
+    sync: crate::ui::sync::State,
 }
 
 impl SettingsWindow {
@@ -86,6 +90,7 @@ impl SettingsWindow {
             "tools" => Section::Tools,
             "profiles" => Section::Profiles,
             "accounts" => Section::Accounts,
+            "sync" => Section::Sync,
             "ssh" => Section::Ssh,
             "shortcuts" => Section::Shortcuts,
             "commands" => Section::Commands,
@@ -101,6 +106,7 @@ pub fn show(
     ctx: &egui::Context,
     win: &mut SettingsWindow,
     settings: &mut Settings,
+    cloud: &crate::cloud::Runtime,
     cmds: &mut Commands,
 ) {
     let mut open = win.open;
@@ -156,6 +162,9 @@ pub fn show(
                             Section::Ai => crate::ui::ai_settings::section(ui, settings),
                             Section::Accounts => {
                                 crate::ui::accounts::accounts(ui, &mut win.accounts, settings, cmds)
+                            }
+                            Section::Sync => {
+                                crate::ui::sync::section(ui, &mut win.sync, settings, cloud, cmds)
                             }
                             Section::Ssh => {
                                 crate::ui::accounts::ssh_keys(ui, &mut win.accounts, settings, cmds)

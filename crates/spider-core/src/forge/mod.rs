@@ -12,7 +12,7 @@ mod github;
 mod gitlab;
 mod http;
 #[cfg(test)]
-mod mock;
+pub(crate) mod mock;
 pub mod review;
 pub mod templates;
 #[cfg(test)]

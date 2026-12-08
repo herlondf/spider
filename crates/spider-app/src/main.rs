@@ -11,6 +11,9 @@ mod benchmark;
 #[cfg(test)]
 mod chrome_tests;
 mod cleanup_ops;
+mod cloud;
+#[cfg(test)]
+mod cloud_tests;
 mod command;
 #[cfg(test)]
 mod commands_tests;

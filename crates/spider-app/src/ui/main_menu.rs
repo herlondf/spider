@@ -326,6 +326,9 @@ fn file(ui: &mut egui::Ui, bar: &Bar, cmds: &mut Commands) {
     action(ui, t!("Close tab"), Action::CloseTab, closable);
     ui.separator();
     action(ui, t!("Settings…"), Action::Settings, true);
+    command(ui, t!("Account & Sync…"), true, cmds, || {
+        Command::Cloud(crate::cloud::CloudCmd::Show)
+    });
     ui.separator();
     action(ui, t!("Quit"), Action::Quit, true);
 }

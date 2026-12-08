@@ -10,3 +10,9 @@ license = "MIT OR Apache-2.0"
 [profile.release]
 strip = true
 lto = "thin"
+
+# Deriving the sync key takes seconds unoptimized; tests and dev runs too.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3

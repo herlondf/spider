@@ -13,6 +13,7 @@ pub mod bisect;
 pub mod browse;
 pub mod cleanup;
 pub mod cli;
+pub mod cloud;
 pub mod codeowners;
 pub mod config;
 pub mod conflict;

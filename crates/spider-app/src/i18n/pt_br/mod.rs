@@ -2,6 +2,7 @@
 //! independently. The same English key may appear in several tables, but must
 //! then have the same translation (checked by a test).
 
+mod account_sync;
 mod activity;
 mod ai;
 mod commands;
@@ -38,6 +39,7 @@ mod views;
 mod visual;
 
 pub static TABLES: &[&[(&str, &str)]] = &[
+    account_sync::T,
     activity::T,
     ai::T,
     commands::T,
