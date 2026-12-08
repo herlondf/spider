@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spider — Privacy Policy</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  main.policy { max-width: 760px; margin: 48px auto; padding: 0 20px; line-height: 1.6; }
+  main.policy h1 { margin-bottom: 4px; }
+  main.policy h2 { margin-top: 32px; }
+  main.policy .updated { color: var(--weak); margin-top: 0; }
+  main.policy hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0; }
+</style>
+</head>
+<body>
+<main class="policy">
+<h1>Spider — Privacy Policy</h1>
+<p class="updated">Last updated: December 8, 2026</p>
+
+<p>Spider is an open-source Git client that runs on your computer. It has no
+servers of its own, collects no telemetry and shows no ads. The source code is
+at <a href="https://github.com/herlondf/spider">github.com/herlondf/spider</a>.</p>
+
+<h2>Data on your computer</h2>
+<p>Settings, the list of repositories, account tokens and caches are stored in
+Spider's folder on your computer. Your repositories are read and changed only
+on your computer, through the <code>git</code> program.</p>
+
+<h2>Signing in with Google (optional)</h2>
+<p>If you choose to sign in with Google, Spider asks for your name, e-mail
+address and profile picture (to show which account is signed in) and for
+access to its own application data folder in your Google Drive
+(<code>drive.appdata</code>). Spider uses that hidden folder only to store
+its settings so that they follow you to your other computers. It cannot see,
+read or change any other file in your Drive.</p>
+<p>Tokens and API keys are encrypted on your computer with a sync password
+that only you know (Argon2id and XChaCha20-Poly1305) before they are uploaded;
+Google and the author of Spider cannot read them. The data goes directly from
+your computer to Google; it does not pass through any other server.</p>
+<p>You can sign out at any time in Settings &gt; Account &amp; Sync, which
+revokes Spider's access. You can also remove Spider's access and its stored
+data at <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.</p>
+<p>Spider's use and transfer of information received from Google APIs adheres
+to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google
+API Services User Data Policy</a>, including the Limited Use requirements.
+The data is not sold, not used for advertising and not shared with anyone.</p>
+
+<h2>Hosting services and AI providers (optional)</h2>
+<p>When you connect an account (GitHub, GitLab, Bitbucket, Azure DevOps,
+Gitea) or an AI provider (Anthropic, OpenAI, a local model or a command line
+tool), Spider sends requests directly from your computer to that service, and
+only when you use a feature that needs it. AI features are off until you turn
+them on, each one says where the data goes, and lines that look like secrets
+are masked before anything is sent. Those services handle the data under their
+own privacy policies.</p>
+
+<h2>Updates</h2>
+<p>Once a day Spider asks GitHub for the latest release, unless you turn the
+check off in Settings. Nothing is downloaded until you click Install.</p>
+
+<h2>Contact</h2>
+<p>Questions or requests: open an issue at
+<a href="https://github.com/herlondf/spider/issues">github.com/herlondf/spider/issues</a>.</p>
+
+<hr>
+
+<h1 lang="pt-BR">Spider — Política de Privacidade</h1>
+<div lang="pt-BR">
+<p class="updated">Atualizada em 8 de dezembro de 2026</p>
+<p>O Spider é um cliente Git de código aberto que roda no seu computador. Não
+tem servidores próprios, não coleta telemetria e não mostra propaganda.</p>
+<h2>Entrar com o Google (opcional)</h2>
+<p>Se você entrar com o Google, o Spider pede seu nome, e-mail e foto (para
+mostrar qual conta está conectada) e acesso apenas à pasta de dados do próprio
+aplicativo no seu Google Drive (<code>drive.appdata</code>), onde guarda as
+configurações para sincronizá-las entre seus computadores. Ele não vê, lê nem
+altera nenhum outro arquivo do seu Drive. Tokens e chaves são criptografados
+no seu computador com uma senha de sincronização que só você conhece antes de
+serem enviados; nem o Google nem o autor do Spider conseguem lê-los. Os dados
+vão direto do seu computador para o Google. Você pode sair a qualquer momento
+em Configurações &gt; Conta e sincronização, ou remover o acesso em
+<a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.
+O uso de dados recebidos das APIs do Google segue a Política de Dados do
+Usuário dos Serviços de API do Google, incluindo os requisitos de Uso Limitado.</p>
+<h2>Serviços e provedores de IA (opcional)</h2>
+<p>Contas de serviços Git e provedores de IA recebem pedidos direto do seu
+computador, só quando você usa um recurso que precisa deles. A IA fica
+desligada até você ligar, e linhas que parecem segredos são mascaradas antes
+do envio.</p>
+<h2>Contato</h2>
+<p>Abra uma issue em
+<a href="https://github.com/herlondf/spider/issues">github.com/herlondf/spider/issues</a>.</p>
+</div>
+</main>
+</body>
+</html>

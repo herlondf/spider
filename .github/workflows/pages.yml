@@ -25,7 +25,7 @@ jobs:
       - name: Collect the site
         run: |
           mkdir -p _site
-          cp -R site/index.html site/pt-BR site/style.css site/site.js site/assets _site/
+          cp -R site/index.html site/privacy.html site/pt-BR site/style.css site/site.js site/assets _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
