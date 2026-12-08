@@ -16,9 +16,9 @@ import sys
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent
-RELEASES = "https://github.com/herlondf/ferrum/releases/latest/download/"
-GET_SH = "curl -fsSL https://raw.githubusercontent.com/herlondf/ferrum/main/get.sh | sh"
-GET_PS1 = "irm https://raw.githubusercontent.com/herlondf/ferrum/main/get.ps1 | iex"
+RELEASES = "https://github.com/herlondf/spider/releases/latest/download/"
+GET_SH = "curl -fsSL https://raw.githubusercontent.com/herlondf/spider/main/get.sh | sh"
+GET_PS1 = "irm https://raw.githubusercontent.com/herlondf/spider/main/get.ps1 | iex"
 
 # 24px stroke icons (Phosphor-like), inlined so the page needs no icon font.
 ICONS = {
@@ -65,7 +65,7 @@ PERF = {
     "search": "2.4",
     "raw": """git/git at fb255012ac: 86,059 commits, 1,022 refs, 4,864 files
 Linux x86_64, AMD Ryzen 9 9950X, 60 GB RAM, SSD, warm disk cache
-`ferrum --benchmark` (best of 5)
+`spider --benchmark` (best of 5)
 
 step                       best    average  loaded
 open                     0.2 ms     0.2 ms
@@ -116,8 +116,8 @@ SOON = [("tree", "s_structural"), ("merge", "s_semantic"), ("stack", "s_stacks")
 TEXT = {
     "en": {
         "lang": "en",
-        "title": "Ferrum: a fast, free and open source Git client",
-        "description": "Ferrum is a native Git client for Linux, Windows and macOS. History graph, line staging, interactive rebase, conflict resolution and pull requests, free and open source.",
+        "title": "Spider: a fast, free and open source Git client",
+        "description": "Spider is a native Git client for Linux, Windows and macOS. History graph, line staging, interactive rebase, conflict resolution and pull requests, free and open source.",
         "other_lang": "pt-BR",
         "other_label": "Português",
         "other_title": "Ver em português",
@@ -130,14 +130,14 @@ TEXT = {
         "badge_new": "Free",
         "badge": "and open source · Linux, Windows, macOS",
         "hero_title": "Git, <em>fast</em>.<br>Without the subscription.",
-        "hero_lead": "Ferrum is a native Git client written in Rust. A clear history graph, staging down to single lines, interactive rebase by drag and drop and a three-way conflict resolver, with no account and no telemetry.",
+        "hero_lead": "Spider is a native Git client written in Rust. A clear history graph, staging down to single lines, interactive rebase by drag and drop and a three-way conflict resolver, with no account and no telemetry.",
         "hero_download": "Download",
         "hero_source": "Source code",
         "hero_note": "MIT or Apache-2.0 · No sign-in · English and Portuguese",
-        "alt_history": "Ferrum showing the history graph of a repository, with commit details and a diff",
+        "alt_history": "Spider showing the history graph of a repository, with commit details and a diff",
         "tour_eyebrow": "Tour",
         "tour_title": "Everything you do every day, one click away",
-        "tour_lead": "Real screenshots of Ferrum, in the theme you are using now. They change by themselves; click to pick one.",
+        "tour_lead": "Real screenshots of Spider, in the theme you are using now. They change by themselves; click to pick one.",
         "tour_history": ("History graph", "Branches in colored lanes, labels for branches and tags, search by message, author, hash, content or path."),
         "tour_changes": ("Local changes", "Stage files, hunks or single lines, then write the message with a live length counter."),
         "tour_diff": ("Diffs", "Side by side or inline, syntax colors, word-level changes and a large view with Space."),
@@ -145,24 +145,24 @@ TEXT = {
         "tour_start": ("Repositories", "Open, clone or create from the start screen, with every repository as a card."),
         "feat_eyebrow": "Features",
         "feat_title": "Built for daily work on real repositories",
-        "feat_lead": "Ferrum reads with libgit2 for speed and writes with your own git, so hooks, credential helpers, SSH and LFS behave exactly as in the terminal.",
+        "feat_lead": "Spider reads with libgit2 for speed and writes with your own git, so hooks, credential helpers, SSH and LFS behave exactly as in the terminal.",
         "f_graph": ("History that stays readable", "Colored lanes, collapsible merges, first-parent and topological order, reflog, and branch filters saved per repository."),
         "f_lines": ("Stage lines, not just files", "Pick hunks or single lines in the diff, discard what you don't want, amend, sign off and push after commit."),
         "f_rebase": ("Interactive rebase by drag and drop", "Reorder, squash, fix up, reword and drop commits in a planner, with a preview of conflicts before running."),
         "f_conflict": ("Three-way conflict resolver", "Choose per conflict, edit the result, resolve images, LFS files and submodules, and undo a resolution."),
         "f_pr": ("Pull requests and issues", "Accounts for GitHub, GitLab, Bitbucket, Azure DevOps and Gitea: list, check out and create pull requests, browse issues, see GitHub notifications."),
-        "f_activity": ("Nothing hidden", "The Activity window shows every git command Ferrum ran, with its output. Long operations can be cancelled."),
+        "f_activity": ("Nothing hidden", "The Activity window shows every git command Spider ran, with its output. Long operations can be cancelled."),
         "f_undo": ("Undo", "Ctrl+Z reverts commits, checkouts, branch and tag changes, merges and rebases."),
         "f_palette": ("Keyboard first", "A command palette, Open Quickly for repositories, and shortcuts you can change for everything."),
         "f_native": ("Native and light", "A Rust binary drawn on the GPU, no Electron. Dark, light and high-contrast themes, Inter and JetBrains Mono."),
         "soon_title": "New",
-        "soon_lead": "Built into Ferrum, with no plugins or subscriptions.",
+        "soon_lead": "Built into Spider, with no plugins or subscriptions.",
         "s_structural": ("Structural diff", "Diffs that understand the code's syntax, so moved and reformatted code reads as what it is."),
         "s_semantic": ("Semantic merge", "Conflicts resolved with the structure of the code in mind, not just lines."),
         "s_stacks": ("Stacked branches", "Work on a chain of dependent branches and keep them rebased with one action."),
         "s_timeline": ("Undo anything", "A timeline of every operation with restore points, so any change can be taken back."),
         "cmp_eyebrow": "Compare",
-        "cmp_title": "How Ferrum compares",
+        "cmp_title": "How Spider compares",
         "cmp_lead": "We only fill a cell when we could check it. Competitor facts come from their websites; anything we could not confirm is marked as such. Corrections are welcome.",
         "row_price": "Price",
         "row_linux": "Linux",
@@ -196,7 +196,7 @@ TEXT = {
         "notes": [
             "“Not stated”: the vendor's website (git-fork.com, sourcetreeapp.com, checked November 2026) does not say either way.",
             "† GitKraken's website refused our automated check; these cells are from its public material as last known to us and may be out of date. “Not verified” cells were not checked at all.",
-            "We did not benchmark the other clients. Ferrum's number is from scripts/benchmark.sh, below. Found a mistake? <a href=\"https://github.com/herlondf/ferrum/issues\">Open an issue</a>.",
+            "We did not benchmark the other clients. Spider's number is from scripts/benchmark.sh, below. Found a mistake? <a href=\"https://github.com/herlondf/spider/issues\">Open an issue</a>.",
         ],
         "perf_eyebrow": "Performance",
         "perf_title": "Measured, not promised",
@@ -208,7 +208,7 @@ TEXT = {
         "perf_more": "All the steps",
         "perf_note": "AMD Ryzen 9 9950X, Linux, SSD, warm disk cache; best of 5 runs. Scrolling to the very end loads all 86,059 commits in 0.2 s plus 0.2 s of graph layout. Larger repositories such as the Linux kernel are supported by the script (<code>scripts/benchmark.sh linux</code>) but not measured here yet.",
         "dl_eyebrow": "Download",
-        "dl_title": "Get Ferrum",
+        "dl_title": "Get Spider",
         "dl_lead": "Free for everyone, for any use. The installers update themselves from the app; the packages update with your system.",
         "dl_linux": "Linux",
         "dl_windows": "Windows",
@@ -225,16 +225,16 @@ TEXT = {
         "dl_ps": "Or in PowerShell, no admin:",
         "dl_mac_note": "One app for Apple silicon and Intel. It is not notarized yet: the first time, right-click it and choose Open.",
         "dl_soon": "Flathub, winget, Scoop and Homebrew: coming soon.",
-        "dl_note": "If a download link does not work yet, the first release has not been published: see <a href=\"https://github.com/herlondf/ferrum/releases\">all releases</a> or build from source with <code>cargo build --release</code>. Every release lists SHA-256 checksums in <code>SHA256SUMS</code>.",
+        "dl_note": "If a download link does not work yet, the first release has not been published: see <a href=\"https://github.com/herlondf/spider/releases\">all releases</a> or build from source with <code>cargo build --release</code>. Every release lists SHA-256 checksums in <code>SHA256SUMS</code>.",
         "copy": "Copy",
-        "footer": "Ferrum is free software, MIT or Apache-2.0.",
+        "footer": "Spider is free software, MIT or Apache-2.0.",
         "footer_releases": "Releases",
         "footer_issues": "Issues",
     },
     "pt-BR": {
         "lang": "pt-BR",
-        "title": "Ferrum: um cliente Git rápido, gratuito e de código aberto",
-        "description": "Ferrum é um cliente Git nativo para Linux, Windows e macOS. Grafo do histórico, stage de linhas, rebase interativo, resolução de conflitos e pull requests, gratuito e de código aberto.",
+        "title": "Spider: um cliente Git rápido, gratuito e de código aberto",
+        "description": "Spider é um cliente Git nativo para Linux, Windows e macOS. Grafo do histórico, stage de linhas, rebase interativo, resolução de conflitos e pull requests, gratuito e de código aberto.",
         "other_lang": "en",
         "other_label": "English",
         "other_title": "View in English",
@@ -247,14 +247,14 @@ TEXT = {
         "badge_new": "Gratuito",
         "badge": "e de código aberto · Linux, Windows, macOS",
         "hero_title": "Git, <em>rápido</em>.<br>Sem assinatura.",
-        "hero_lead": "Ferrum é um cliente Git nativo escrito em Rust. Um grafo de histórico claro, stage até de linhas soltas, rebase interativo arrastando commits e um resolvedor de conflitos de três vias, sem conta e sem telemetria.",
+        "hero_lead": "Spider é um cliente Git nativo escrito em Rust. Um grafo de histórico claro, stage até de linhas soltas, rebase interativo arrastando commits e um resolvedor de conflitos de três vias, sem conta e sem telemetria.",
         "hero_download": "Baixar",
         "hero_source": "Código-fonte",
         "hero_note": "MIT ou Apache-2.0 · Sem login · Português e inglês",
-        "alt_history": "Ferrum mostrando o grafo do histórico de um repositório, com os detalhes do commit e um diff",
+        "alt_history": "Spider mostrando o grafo do histórico de um repositório, com os detalhes do commit e um diff",
         "tour_eyebrow": "Tour",
         "tour_title": "Tudo o que você faz no dia a dia, a um clique",
-        "tour_lead": "Capturas de tela reais do Ferrum, no tema que você está usando agora. Elas trocam sozinhas; clique para escolher.",
+        "tour_lead": "Capturas de tela reais do Spider, no tema que você está usando agora. Elas trocam sozinhas; clique para escolher.",
         "tour_history": ("Grafo do histórico", "Branches em faixas coloridas, rótulos de branches e tags, busca por mensagem, autor, hash, conteúdo ou caminho."),
         "tour_changes": ("Alterações locais", "Faça stage de arquivos, trechos ou linhas soltas e escreva a mensagem com um contador de tamanho."),
         "tour_diff": ("Diffs", "Lado a lado ou em linha, com cores de sintaxe, mudanças por palavra e uma visão ampliada com Espaço."),
@@ -262,24 +262,24 @@ TEXT = {
         "tour_start": ("Repositórios", "Abra, clone ou crie pela tela inicial, com cada repositório num cartão."),
         "feat_eyebrow": "Recursos",
         "feat_title": "Feito para o trabalho diário em repositórios de verdade",
-        "feat_lead": "O Ferrum lê com a libgit2, pela velocidade, e escreve com o seu próprio git, então hooks, credential helpers, SSH e LFS funcionam exatamente como no terminal.",
+        "feat_lead": "O Spider lê com a libgit2, pela velocidade, e escreve com o seu próprio git, então hooks, credential helpers, SSH e LFS funcionam exatamente como no terminal.",
         "f_graph": ("Histórico que continua legível", "Faixas coloridas, merges recolhíveis, ordem first-parent e topológica, reflog e filtros de branches salvos por repositório."),
         "f_lines": ("Stage de linhas, não só de arquivos", "Escolha trechos ou linhas soltas no diff, descarte o que não quer, faça amend, sign-off e push depois do commit."),
         "f_rebase": ("Rebase interativo arrastando", "Reordene, junte (squash), corrija (fixup), reescreva e remova commits num planejador, com prévia de conflitos antes de rodar."),
         "f_conflict": ("Resolvedor de conflitos de três vias", "Escolha por conflito, edite o resultado, resolva imagens, arquivos LFS e submódulos, e desfaça uma resolução."),
         "f_pr": ("Pull requests e issues", "Contas do GitHub, GitLab, Bitbucket, Azure DevOps e Gitea: liste, faça checkout e crie pull requests, navegue pelas issues e veja as notificações do GitHub."),
-        "f_activity": ("Nada escondido", "A janela Atividade mostra cada comando git que o Ferrum rodou, com a saída. Operações longas podem ser canceladas."),
+        "f_activity": ("Nada escondido", "A janela Atividade mostra cada comando git que o Spider rodou, com a saída. Operações longas podem ser canceladas."),
         "f_undo": ("Desfazer", "Ctrl+Z desfaz commits, checkouts, mudanças de branches e tags, merges e rebases."),
         "f_palette": ("Teclado em primeiro lugar", "Uma paleta de comandos, Abrir rapidamente para repositórios e atalhos que você pode mudar para tudo."),
         "f_native": ("Nativo e leve", "Um binário Rust desenhado pela GPU, sem Electron. Temas escuro, claro e de alto contraste, Inter e JetBrains Mono."),
         "soon_title": "Novo",
-        "soon_lead": "Já vem no Ferrum, sem plugins nem assinatura.",
+        "soon_lead": "Já vem no Spider, sem plugins nem assinatura.",
         "s_structural": ("Diff estrutural", "Diffs que entendem a sintaxe do código, para que código movido ou reformatado apareça como realmente é."),
         "s_semantic": ("Merge semântico", "Conflitos resolvidos levando em conta a estrutura do código, não só as linhas."),
         "s_stacks": ("Branches empilhadas", "Trabalhe numa cadeia de branches dependentes e mantenha todas rebaseadas com uma ação."),
         "s_timeline": ("Desfazer qualquer coisa", "Uma linha do tempo de cada operação com pontos de restauração, para que qualquer mudança possa ser desfeita."),
         "cmp_eyebrow": "Comparação",
-        "cmp_title": "Como o Ferrum se compara",
+        "cmp_title": "Como o Spider se compara",
         "cmp_lead": "Só preenchemos uma célula quando conseguimos conferir. Os dados dos concorrentes vêm dos sites deles; o que não conseguimos confirmar está marcado. Correções são bem-vindas.",
         "row_price": "Preço",
         "row_linux": "Linux",
@@ -313,7 +313,7 @@ TEXT = {
         "notes": [
             "“Não informado”: o site do fabricante (git-fork.com, sourcetreeapp.com, consultados em novembro de 2026) não diz nem sim nem não.",
             "† O site do GitKraken recusou nossa verificação automática; estas células vêm do material público dele como o conhecíamos e podem estar desatualizadas. Células “Não verificado” não foram conferidas.",
-            "Não medimos o desempenho dos outros clientes. O número do Ferrum vem do scripts/benchmark.sh, abaixo. Achou um erro? <a href=\"https://github.com/herlondf/ferrum/issues\">Abra uma issue</a>.",
+            "Não medimos o desempenho dos outros clientes. O número do Spider vem do scripts/benchmark.sh, abaixo. Achou um erro? <a href=\"https://github.com/herlondf/spider/issues\">Abra uma issue</a>.",
         ],
         "perf_eyebrow": "Desempenho",
         "perf_title": "Medido, não prometido",
@@ -325,7 +325,7 @@ TEXT = {
         "perf_more": "Todas as etapas",
         "perf_note": "AMD Ryzen 9 9950X, Linux, SSD, cache de disco quente; melhor de 5 execuções. Rolar até o fim carrega os 86.059 commits em 0,2 s, mais 0,2 s para desenhar o grafo. Repositórios maiores, como o kernel Linux, são suportados pelo script (<code>scripts/benchmark.sh linux</code>), mas ainda não foram medidos aqui.",
         "dl_eyebrow": "Download",
-        "dl_title": "Baixe o Ferrum",
+        "dl_title": "Baixe o Spider",
         "dl_lead": "Gratuito para todos, para qualquer uso. Os instaladores se atualizam pelo próprio app; os pacotes se atualizam com o sistema.",
         "dl_linux": "Linux",
         "dl_windows": "Windows",
@@ -342,9 +342,9 @@ TEXT = {
         "dl_ps": "Ou no PowerShell, sem administrador:",
         "dl_mac_note": "Um só app para Apple silicon e Intel. Ele ainda não é notarizado: na primeira vez, clique com o botão direito nele e escolha Abrir.",
         "dl_soon": "Flathub, winget, Scoop e Homebrew: em breve.",
-        "dl_note": "Se um link de download ainda não funcionar, a primeira versão não foi publicada: veja <a href=\"https://github.com/herlondf/ferrum/releases\">todas as versões</a> ou compile o código com <code>cargo build --release</code>. Cada versão traz as somas SHA-256 em <code>SHA256SUMS</code>.",
+        "dl_note": "Se um link de download ainda não funcionar, a primeira versão não foi publicada: veja <a href=\"https://github.com/herlondf/spider/releases\">todas as versões</a> ou compile o código com <code>cargo build --release</code>. Cada versão traz as somas SHA-256 em <code>SHA256SUMS</code>.",
         "copy": "Copiar",
-        "footer": "Ferrum é software livre, MIT ou Apache-2.0.",
+        "footer": "Spider é software livre, MIT ou Apache-2.0.",
         "footer_releases": "Versões",
         "footer_issues": "Issues",
     },
@@ -422,15 +422,15 @@ def build(lang: str) -> str:
         )
 
     downloads = "\n".join([
-        dl("linux", "linux", ("ferrum-linux-x86_64.AppImage", "dl_appimage"),
-           [("dl_deb", "ferrum-linux-x86_64.deb"), ("dl_rpm", "ferrum-linux-x86_64.rpm"),
-            ("dl_tar", "ferrum-linux-x86_64.tar.gz")],
+        dl("linux", "linux", ("spider-linux-x86_64.AppImage", "dl_appimage"),
+           [("dl_deb", "spider-linux-x86_64.deb"), ("dl_rpm", "spider-linux-x86_64.rpm"),
+            ("dl_tar", "spider-linux-x86_64.tar.gz")],
            f'<p class="muted">{t["dl_sh"]}</p><div class="cmd"><code>{esc(GET_SH)}</code>{copy_btn}</div>'),
-        dl("windows", "windows", ("ferrum-windows-x86_64-setup.exe", "dl_setup"),
-           [("dl_zip", "ferrum-windows-x86_64.zip")],
+        dl("windows", "windows", ("spider-windows-x86_64-setup.exe", "dl_setup"),
+           [("dl_zip", "spider-windows-x86_64.zip")],
            f'<p class="muted">{t["dl_ps"]}</p><div class="cmd"><code>{esc(GET_PS1)}</code>{copy_btn}</div>'),
-        dl("macos", "apple", ("ferrum-macos-universal.dmg", "dl_dmg"),
-           [("dl_mac_zip", "ferrum-macos-universal.zip")],
+        dl("macos", "apple", ("spider-macos-universal.dmg", "dl_dmg"),
+           [("dl_mac_zip", "spider-macos-universal.zip")],
            f'<p class="muted">{t["dl_mac_note"]}</p>'),
     ])
 

@@ -1,0 +1,69 @@
+[package]
+name = "spider"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "A fast, cross-platform Git client"
+homepage = "https://github.com/herlondf/spider"
+repository = "https://github.com/herlondf/spider"
+
+[dependencies]
+eframe = { version = "0.37.0", features = ["persistence"] }
+egui_commonmark = { version = "0.26.0", default-features = false, features = ["pulldown_cmark"] }
+egui = { version = "0.37", default-features = false, features = ["monochrome_emoji_fonts"] }
+spider-core = { version = "0.1.0", path = "../spider-core", default-features = false }
+hayro = "0.9.0"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp", "ico", "tga"] }
+notify = "8"
+notify-rust = "4"
+regex = "1.13.1"
+resvg = "0.49.0"
+rfd = "0.17.2"
+serde = { version = "1.0.229", features = ["derive"] }
+similar = "3.2.1"
+syntect = { version = "5.3.0", default-features = false, features = ["default-fancy"] }
+sys-locale = "0.3.2"
+fontdb = "0.23.0"
+serde_json = "1.0.154"
+vt100 = "0.18"
+portable-pty = "0.9"
+
+[features]
+# The tree-sitter grammars of the structural diff and semantic merge. For a
+# smaller binary: --no-default-features --features spider-core/lang-rust,...
+default = ["all-languages"]
+all-languages = ["spider-core/default"]
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+zbus = "5.19.0"
+
+[dev-dependencies]
+egui_kittest = { version = "0.37.0", features = ["eframe"] }
+tempfile = "3.27.0"
+
+# Linux packages, built by scripts/package-linux.sh.
+[package.metadata.deb]
+name = "spider"
+maintainer = "Herlon D. Filgueira <herlondf@users.noreply.github.com>"
+copyright = "Herlon D. Filgueira"
+extended-description = "A fast, cross-platform Git client: history graph, staging of hunks and lines, interactive rebase, conflict resolution and GitHub/GitLab pull requests."
+section = "vcs"
+depends = "$auto, git"
+assets = [
+    ["target/release/spider", "usr/bin/", "755"],
+    ["../../packaging/linux/spider.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/linux/spider.png", "usr/share/icons/hicolor/256x256/apps/", "644"],
+    ["../../packaging/linux/io.github.herlondf.Spider.metainfo.xml", "usr/share/metainfo/", "644"],
+]
+
+[package.metadata.generate-rpm]
+summary = "A fast, cross-platform Git client"
+assets = [
+    { source = "target/release/spider", dest = "/usr/bin/spider", mode = "755" },
+    { source = "../../packaging/linux/spider.desktop", dest = "/usr/share/applications/spider.desktop", mode = "644" },
+    { source = "../../packaging/linux/spider.png", dest = "/usr/share/icons/hicolor/256x256/apps/spider.png", mode = "644" },
+    { source = "../../packaging/linux/io.github.herlondf.Spider.metainfo.xml", dest = "/usr/share/metainfo/io.github.herlondf.Spider.metainfo.xml", mode = "644" },
+]
+
+[package.metadata.generate-rpm.requires]
+git = "*"

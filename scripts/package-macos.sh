@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds a universal (Apple silicon + Intel) Ferrum.app into dist/:
-#   ferrum-macos-universal.dmg   drag-to-Applications disk image
-#   ferrum-macos-universal.zip   the app zipped (Homebrew cask, in-app update)
+# Builds a universal (Apple silicon + Intel) Spider.app into dist/:
+#   spider-macos-universal.dmg   drag-to-Applications disk image
+#   spider-macos-universal.zip   the app zipped (Homebrew cask, in-app update)
 # Runs on macOS (uses lipo, sips, iconutil, ditto, hdiutil). Builds both
 # targets with cargo unless they are already built.
 #
@@ -14,48 +14,48 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-name=ferrum-macos-universal
+name=spider-macos-universal
 mkdir -p dist
 
 bins=()
 for target in aarch64-apple-darwin x86_64-apple-darwin; do
-    bin="target/$target/release/ferrum"
+    bin="target/$target/release/spider"
     if [[ ! -x $bin ]]; then
         rustup target add "$target" >/dev/null 2>&1 || true
-        MACOSX_DEPLOYMENT_TARGET=11.0 cargo build --release --locked -p ferrum --target "$target"
+        MACOSX_DEPLOYMENT_TARGET=11.0 cargo build --release --locked -p spider --target "$target"
     fi
     bins+=("$bin")
 done
 
-app=target/Ferrum.app
+app=target/Spider.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-lipo -create -output "$app/Contents/MacOS/ferrum" "${bins[@]}"
-lipo -info "$app/Contents/MacOS/ferrum"
+lipo -create -output "$app/Contents/MacOS/spider" "${bins[@]}"
+lipo -info "$app/Contents/MacOS/spider"
 
 # Icon set from the 256 px PNG.
-iconset=target/ferrum.iconset
+iconset=target/spider.iconset
 rm -rf "$iconset"
 mkdir -p "$iconset"
 for size in 16 32 128 256; do
-    sips -z $size $size packaging/linux/ferrum.png --out "$iconset/icon_${size}x${size}.png" >/dev/null
+    sips -z $size $size packaging/linux/spider.png --out "$iconset/icon_${size}x${size}.png" >/dev/null
     double=$((size * 2))
-    sips -z $double $double packaging/linux/ferrum.png --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
+    sips -z $double $double packaging/linux/spider.png --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
 done
-iconutil -c icns "$iconset" -o "$app/Contents/Resources/ferrum.icns"
+iconutil -c icns "$iconset" -o "$app/Contents/Resources/spider.icns"
 
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>Ferrum</string>
-    <key>CFBundleDisplayName</key><string>Ferrum</string>
-    <key>CFBundleIdentifier</key><string>io.github.herlondf.Ferrum</string>
+    <key>CFBundleName</key><string>Spider</string>
+    <key>CFBundleDisplayName</key><string>Spider</string>
+    <key>CFBundleIdentifier</key><string>io.github.herlondf.Spider</string>
     <key>CFBundleVersion</key><string>${version}</string>
     <key>CFBundleShortVersionString</key><string>${version}</string>
-    <key>CFBundleExecutable</key><string>ferrum</string>
-    <key>CFBundleIconFile</key><string>ferrum</string>
+    <key>CFBundleExecutable</key><string>spider</string>
+    <key>CFBundleIconFile</key><string>spider</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
     <key>LSMinimumSystemVersion</key><string>11.0</string>
@@ -95,7 +95,7 @@ rm -rf "$dmgdir" "dist/$name.dmg"
 mkdir -p "$dmgdir"
 cp -R "$app" "$dmgdir/"
 ln -s /Applications "$dmgdir/Applications"
-hdiutil create -volname "Ferrum $version" -srcfolder "$dmgdir" -ov -format UDZO "dist/$name.dmg"
+hdiutil create -volname "Spider $version" -srcfolder "$dmgdir" -ov -format UDZO "dist/$name.dmg"
 if [[ -n ${MACOS_SIGN_IDENTITY:-} ]]; then
     codesign --force --timestamp --sign "$MACOS_SIGN_IDENTITY" "dist/$name.dmg"
 fi

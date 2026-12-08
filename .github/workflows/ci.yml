@@ -69,7 +69,7 @@ jobs:
       - name: Package (tar.gz, .deb, .rpm, AppImage)
         if: runner.os == 'Linux'
         run: |
-          cargo build --release --locked -p ferrum
+          cargo build --release --locked -p spider
           cargo install --locked cargo-deb cargo-generate-rpm
           sudo curl -sSfL -o /usr/local/bin/appimagetool \
             https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
@@ -79,7 +79,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          cargo build --release --locked -p ferrum
+          cargo build --release --locked -p spider
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
           scripts/package-windows.ps1 -Strict
       - name: Package (universal .dmg and .zip)
@@ -88,7 +88,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ferrum-${{ matrix.name }}
+          name: spider-${{ matrix.name }}
           path: dist/*
           if-no-files-found: error
 
@@ -101,8 +101,8 @@ jobs:
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq appstream desktop-file-utils python3-aiohttp python3-tomlkit
-      - run: desktop-file-validate packaging/linux/ferrum.desktop
-      - run: appstreamcli validate --no-net --explain packaging/linux/io.github.herlondf.Ferrum.metainfo.xml
+      - run: desktop-file-validate packaging/linux/spider.desktop
+      - run: appstreamcli validate --no-net --explain packaging/linux/io.github.herlondf.Spider.metainfo.xml
       - name: cargo-sources.json
         run: |
           curl -sSfL -o "$RUNNER_TEMP/flatpak-cargo-generator.py" \
@@ -128,8 +128,8 @@ jobs:
           path: packaging/flatpak
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: ferrum-linux-x86_64.flatpak
-          manifest-path: packaging/flatpak/io.github.herlondf.Ferrum.yml
+          bundle: spider-linux-x86_64.flatpak
+          manifest-path: packaging/flatpak/io.github.herlondf.Spider.yml
           cache-key: flatpak-builder-${{ hashFiles('Cargo.lock') }}
 
   # Is the version in Cargo.toml already released?
@@ -171,7 +171,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          pattern: ferrum-*
+          pattern: spider-*
           path: dist
           merge-multiple: true
       - name: Checksums and package manager manifests
@@ -213,4 +213,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="v${{ needs.version.outputs.version }}"
-          gh release create "$v" dist/* --target "$GITHUB_SHA" --title "Ferrum $v" --notes-file notes.md
+          gh release create "$v" dist/* --target "$GITHUB_SHA" --title "Spider $v" --notes-file notes.md

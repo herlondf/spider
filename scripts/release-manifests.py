@@ -6,10 +6,10 @@
 DIST (default dist/) holds the release files and SHA256SUMS; OUT (default
 DIST/manifests) receives:
 
-    winget/manifests/h/herlondf/Ferrum/VERSION/*.yaml   PR to microsoft/winget-pkgs
-    scoop/ferrum.json                                    a Scoop bucket
-    homebrew/ferrum.rb                                   a Homebrew tap (Casks/)
-    flathub/io.github.herlondf.Ferrum.yml                PR to flathub/flathub
+    winget/manifests/h/herlondf/Spider/VERSION/*.yaml   PR to microsoft/winget-pkgs
+    scoop/spider.json                                    a Scoop bucket
+    homebrew/spider.rb                                   a Homebrew tap (Casks/)
+    flathub/io.github.herlondf.Spider.yml                PR to flathub/flathub
     flathub/cargo-sources.json (when DIST has it)
 
 Nothing is published: docs/RELEASING.md says where each file goes. Only the
@@ -22,15 +22,15 @@ import sys
 from datetime import date
 from pathlib import Path
 
-REPO = "herlondf/ferrum"
-HOMEPAGE = "https://herlondf.github.io/ferrum/"
+REPO = "herlondf/spider"
+HOMEPAGE = "https://herlondf.github.io/spider/"
 SUMMARY = "A fast, cross-platform Git client"
 DESCRIPTION = (
-    "Ferrum is a free and open source Git client for Linux, Windows and macOS: "
+    "Spider is a free and open source Git client for Linux, Windows and macOS: "
     "history graph, staging of files, hunks and lines, interactive rebase, "
     "conflict resolution and GitHub/GitLab pull requests."
 )
-# The Inno Setup AppId (packaging/windows/ferrum.iss) plus "_is1".
+# The Inno Setup AppId (packaging/windows/spider.iss) plus "_is1".
 PRODUCT_CODE = "{6E1B0F5A-3C2D-4F7B-9A4E-F3E2A1C0B7D9}_is1"
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -55,21 +55,21 @@ def write(path: Path, text: str) -> None:
 
 
 def winget(version: str, hashes: dict, out: Path) -> None:
-    name = "ferrum-windows-x86_64-setup.exe"
+    name = "spider-windows-x86_64-setup.exe"
     if name not in hashes:
         print(f"skipping winget: no {name}", file=sys.stderr)
         return
-    base = out / "winget/manifests/h/herlondf/Ferrum" / version
+    base = out / "winget/manifests/h/herlondf/Spider" / version
     head = "# yaml-language-server: $schema=https://aka.ms/winget-manifest.{kind}.1.9.0.schema.json\n\n"
-    common = f"PackageIdentifier: herlondf.Ferrum\nPackageVersion: {version}\n"
+    common = f"PackageIdentifier: herlondf.Spider\nPackageVersion: {version}\n"
     write(
-        base / "herlondf.Ferrum.yaml",
+        base / "herlondf.Spider.yaml",
         head.format(kind="version")
         + common
         + "DefaultLocale: en-US\nManifestType: version\nManifestVersion: 1.9.0\n",
     )
     write(
-        base / "herlondf.Ferrum.installer.yaml",
+        base / "herlondf.Spider.installer.yaml",
         head.format(kind="installer")
         + common
         + "InstallerType: inno\n"
@@ -84,20 +84,20 @@ def winget(version: str, hashes: dict, out: Path) -> None:
         + "ManifestType: installer\nManifestVersion: 1.9.0\n",
     )
     write(
-        base / "herlondf.Ferrum.locale.en-US.yaml",
+        base / "herlondf.Spider.locale.en-US.yaml",
         head.format(kind="defaultLocale")
         + common
         + "PackageLocale: en-US\n"
         + "Publisher: Herlon D. Filgueira\n"
         + f"PublisherUrl: https://github.com/{REPO.split('/')[0]}\n"
         + f"PublisherSupportUrl: https://github.com/{REPO}/issues\n"
-        + "PackageName: Ferrum\n"
+        + "PackageName: Spider\n"
         + f"PackageUrl: {HOMEPAGE}\n"
         + "License: MIT OR Apache-2.0\n"
         + f"LicenseUrl: https://github.com/{REPO}/blob/main/LICENSE-MIT\n"
         + f"ShortDescription: {SUMMARY}\n"
         + f"Description: {DESCRIPTION}\n"
-        + "Moniker: ferrum\n"
+        + "Moniker: spider\n"
         + "Tags:\n  - git\n  - git-client\n  - version-control\n  - gui\n"
         + f"ReleaseNotesUrl: https://github.com/{REPO}/releases/tag/v{version}\n"
         + "ManifestType: defaultLocale\nManifestVersion: 1.9.0\n",
@@ -105,13 +105,13 @@ def winget(version: str, hashes: dict, out: Path) -> None:
 
 
 def scoop(version: str, hashes: dict, out: Path) -> None:
-    name = "ferrum-windows-x86_64.zip"
+    name = "spider-windows-x86_64.zip"
     if name not in hashes:
         print(f"skipping scoop: no {name}", file=sys.stderr)
         return
     dl = f"https://github.com/{REPO}/releases/download/v$version/{name}"
     write(
-        out / "scoop/ferrum.json",
+        out / "scoop/spider.json",
         f"""{{
     "version": "{version}",
     "description": "{SUMMARY}",
@@ -123,8 +123,8 @@ def scoop(version: str, hashes: dict, out: Path) -> None:
             "hash": "{hashes[name]}"
         }}
     }},
-    "bin": "ferrum.exe",
-    "shortcuts": [["ferrum.exe", "Ferrum"]],
+    "bin": "spider.exe",
+    "shortcuts": [["spider.exe", "Spider"]],
     "checkver": "github",
     "autoupdate": {{
         "architecture": {{
@@ -142,18 +142,18 @@ def scoop(version: str, hashes: dict, out: Path) -> None:
 
 
 def homebrew(version: str, hashes: dict, out: Path) -> None:
-    name = "ferrum-macos-universal.dmg"
+    name = "spider-macos-universal.dmg"
     if name not in hashes:
         print(f"skipping homebrew: no {name}", file=sys.stderr)
         return
     write(
-        out / "homebrew/ferrum.rb",
-        f'''cask "ferrum" do
+        out / "homebrew/spider.rb",
+        f'''cask "spider" do
   version "{version}"
   sha256 "{hashes[name]}"
 
   url "https://github.com/{REPO}/releases/download/v#{{version}}/{name}"
-  name "Ferrum"
+  name "Spider"
   desc "{SUMMARY}"
   homepage "{HOMEPAGE}"
 
@@ -162,15 +162,15 @@ def homebrew(version: str, hashes: dict, out: Path) -> None:
     strategy :github_latest
   end
 
-  # Ferrum installs its own updates (the toolbar's Update button).
+  # Spider installs its own updates (the toolbar's Update button).
   auto_updates true
   depends_on macos: ">= :big_sur"
 
-  app "Ferrum.app"
+  app "Spider.app"
 
   zap trash: [
-    "~/Library/Application Support/Ferrum",
-    "~/Library/Saved Application State/io.github.herlondf.Ferrum.savedState",
+    "~/Library/Application Support/Spider",
+    "~/Library/Saved Application State/io.github.herlondf.Spider.savedState",
   ]
 end
 ''',
@@ -178,7 +178,7 @@ end
 
 
 def flathub(version: str, dist: Path, out: Path) -> None:
-    manifest = (ROOT / "packaging/flatpak/io.github.herlondf.Ferrum.yml").read_text()
+    manifest = (ROOT / "packaging/flatpak/io.github.herlondf.Spider.yml").read_text()
     try:
         commit = subprocess.run(
             ["git", "rev-list", "-n", "1", f"v{version}"],
@@ -207,7 +207,7 @@ def flathub(version: str, dist: Path, out: Path) -> None:
     if count != 1:
         sys.exit("could not find the dir source in the Flatpak manifest")
     new = re.sub(r"^# Flatpak manifest.*?(?=^app-id)", "", new, flags=re.S | re.M)
-    write(out / "flathub/io.github.herlondf.Ferrum.yml", new)
+    write(out / "flathub/io.github.herlondf.Spider.yml", new)
     sources = dist / "cargo-sources.json"
     if not sources.exists():
         sources = ROOT / "packaging/flatpak/cargo-sources.json"

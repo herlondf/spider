@@ -1,10 +1,10 @@
-# Ferrum benchmarks
+# Spider benchmarks
 
 Reproduce with `scripts/benchmark.sh` (see the comment at its top). It clones
 the repositories with full history into `target/bench-repos`, runs
-`ferrum --benchmark`, measures memory with GNU time and, when a display is
+`spider --benchmark`, measures memory with GNU time and, when a display is
 available, times the GUI from launch until the loaded history is on screen
-(`FERRUM_SCREENSHOT`). Results go to `target/bench/RESULTS-<name>.md`.
+(`SPIDER_SCREENSHOT`). Results go to `target/bench/RESULTS-<name>.md`.
 
 ```sh
 scripts/benchmark.sh                # git/git, 5 runs
@@ -12,12 +12,12 @@ scripts/benchmark.sh --runs 3 linux # the Linux kernel (several GB to clone)
 scripts/benchmark.sh ~/code/myrepo  # any local repository
 ```
 
-The site shows the numbers below. Only Ferrum was measured; we have no
+The site shows the numbers below. Only Spider was measured; we have no
 numbers for other clients.
 
 ## git/git, 2026-11-09
 
-- Ferrum: commit 36d43ba (release build)
+- Spider: commit 36d43ba (release build)
 - Machine: Linux x86_64, AMD Ryzen 9 9950X 16-Core, 60 GB RAM, SSD, warm disk cache
 - Repository: https://github.com/git/git at fb255012ac
 - Size: 86,059 commits, 1,022 refs, 4,864 tracked files

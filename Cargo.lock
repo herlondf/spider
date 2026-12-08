@@ -1370,67 +1370,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "629c9d6b6f30b5604089e0980f4d924a013aacb1654a6cdf5d3d852224f68651"
 
 [[package]]
-name = "ferrum"
-version = "0.1.0"
-dependencies = [
- "eframe",
- "egui",
- "egui_commonmark",
- "egui_kittest",
- "ferrum-core",
- "fontdb 0.23.0",
- "hayro",
- "image",
- "notify",
- "notify-rust",
- "portable-pty",
- "regex",
- "resvg",
- "rfd",
- "serde",
- "serde_json",
- "similar",
- "syntect",
- "sys-locale",
- "tempfile",
- "vt100",
- "zbus",
-]
-
-[[package]]
-name = "ferrum-core"
-version = "0.1.0"
-dependencies = [
- "git2",
- "md5",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "similar",
- "tempfile",
- "thiserror 2.0.21",
- "tree-sitter",
- "tree-sitter-c",
- "tree-sitter-c-sharp",
- "tree-sitter-cpp",
- "tree-sitter-css",
- "tree-sitter-go",
- "tree-sitter-html",
- "tree-sitter-java",
- "tree-sitter-javascript",
- "tree-sitter-json",
- "tree-sitter-language",
- "tree-sitter-md",
- "tree-sitter-python",
- "tree-sitter-rust",
- "tree-sitter-toml-ng",
- "tree-sitter-typescript",
- "tree-sitter-yaml",
- "ureq",
-]
-
-[[package]]
 name = "filedescriptor"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4199,6 +4138,67 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dd538fb6910ac1099850255cf94a94df6551fbdd602454387d0adb2d1ca6dead"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "spider"
+version = "0.1.0"
+dependencies = [
+ "eframe",
+ "egui",
+ "egui_commonmark",
+ "egui_kittest",
+ "fontdb 0.23.0",
+ "hayro",
+ "image",
+ "notify",
+ "notify-rust",
+ "portable-pty",
+ "regex",
+ "resvg",
+ "rfd",
+ "serde",
+ "serde_json",
+ "similar",
+ "spider-core",
+ "syntect",
+ "sys-locale",
+ "tempfile",
+ "vt100",
+ "zbus",
+]
+
+[[package]]
+name = "spider-core"
+version = "0.1.0"
+dependencies = [
+ "git2",
+ "md5",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "similar",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tree-sitter",
+ "tree-sitter-c",
+ "tree-sitter-c-sharp",
+ "tree-sitter-cpp",
+ "tree-sitter-css",
+ "tree-sitter-go",
+ "tree-sitter-html",
+ "tree-sitter-java",
+ "tree-sitter-javascript",
+ "tree-sitter-json",
+ "tree-sitter-language",
+ "tree-sitter-md",
+ "tree-sitter-python",
+ "tree-sitter-rust",
+ "tree-sitter-toml-ng",
+ "tree-sitter-typescript",
+ "tree-sitter-yaml",
+ "ureq",
 ]
 
 [[package]]

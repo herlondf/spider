@@ -1,16 +1,16 @@
-# Ferrum
+# Spider
 
 A fast, cross-platform Git client written in Rust, inspired by Fork and GitKraken.
 
-![icon](packaging/linux/ferrum.png)
+![icon](packaging/linux/spider.png)
 
 ## Features
 
-- **Look**: Ferrum's own dark, light and high-contrast themes (or follow the
-  system), with a rust-orange accent (or the system accent color), rounded
+- **Look**: Spider's own dark, light and high-contrast themes (or follow the
+  system), with a magenta accent (or the system accent color), rounded
   corners, accent-colored main buttons in dialogs, and Compact / Comfortable
   density (Settings > Appearance). Inter for the interface, JetBrains Mono for
-  code and Phosphor icons, all embedded (see `crates/ferrum-app/assets/fonts`).
+  code and Phosphor icons, all embedded (see `crates/spider-app/assets/fonts`).
 - **Main menu bar**: File, Edit, View, Repository, Window and Help, with every
   item's shortcut (from Settings > Shortcuts). F10 opens the first menu,
   Alt + the underlined letter opens a menu, Left / Right switch menus. It can be
@@ -65,14 +65,14 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   (size, versions, commits, still in HEAD or not) with advice (Git LFS, with
   the `git lfs migrate` command, or removal); **remove paths from history** with
   git filter-repo when it is installed (backup refs under
-  `refs/ferrum/backup/filter-…`, an optional bundle of everything, a restore
+  `refs/spider/backup/filter-…`, an optional bundle of everything, a restore
   point, typed confirmation and a clear force-push warning), otherwise the
   commands to run by hand; **merged branches** (local and remote) to delete
   after a preview; `git gc` with the space it freed.
 - **Sparse checkout** (Insights > Sparse checkout): pick the folders of a large
   repository in a tree (cone mode); "Check out everything" turns it off.
 - **Opening**: drop a folder on the window (`git init` is offered when it is not
-  a repository); `ferrum PATH` and `ferrum log -- FILE` reuse the running window;
+  a repository); `spider PATH` and `spider log -- FILE` reuse the running window;
   "Open in Desktop" links (`x-github-client://openRepo/…`,
   `sourcetree://cloneRepo/…`) open the clone dialog. A stale `index.lock` can
   be deleted from the error, and folders git does not trust can be added to
@@ -222,7 +222,7 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   with what it decided and a diff against each side; nothing is written or
   staged until you use the result and mark the file as resolved. Real
   conflicts get a one-line reason. If [mergiraf](https://mergiraf.org) is
-  installed it is tried too (it is GPL, so Ferrum runs it rather than linking
+  installed it is tried too (it is GPL, so Spider runs it rather than linking
   it). Both can be turned off in Settings > Tools.
 - **Local changes on checkout**: when a checkout would overwrite them (or
   always, in Settings), choose to stash and reapply, discard or keep them.
@@ -230,7 +230,7 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   menu; double-click a branch or tag label in the graph to check it out.
 - **Stacked branches** (like Graphite / git-town): branches based on each other
   are detected (or recorded when created as a stack, in
-  `branch.<name>.ferrumParent`) and shown in the sidebar's Stacks section and as
+  `branch.<name>.spiderParent`) and shown in the sidebar's Stacks section and as
   "stack 2/3" marks in the graph. Restack rebases the whole stack after a branch
   below moves with one `git rebase --update-refs` (git 2.38+; one branch at a
   time on older git); Push stack (force with lease); Create pull/merge requests
@@ -239,7 +239,7 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
 - **Branch intent**: a Markdown plan per branch (goal, checklist, out of
   scope), written in an editor with a live preview (branch menu > Intent,
   Repository > Branch intents, palette). It is kept in git notes
-  (`refs/notes/ferrum-intent`), attached to an object named after the branch,
+  (`refs/notes/spider-intent`), attached to an object named after the branch,
   so it follows the branch through new commits, amends and rebases; renaming
   the branch moves it and deleting the branch removes it. The current branch's
   plan shows above the history with its checklist (tick items there) and
@@ -258,7 +258,7 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   them into a new one, from the "Move … to" menu or by dragging them onto a
   commit in the history.
 - **Safe history rewriting**: restack, absorb and moves save the branches
-  first under `refs/ferrum/backup/<op>-<unix seconds>/<branch>`, show a
+  first under `refs/spider/backup/<op>-<unix seconds>/<branch>`, show a
   preview, stop on conflicts like any rebase (continue or abort), and their
   toast offers Undo.
 - **Undo** for commits, checkouts, branch/tag changes, merges, rebases and more.
@@ -278,7 +278,7 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   self-hosted), Bitbucket Cloud and Server/Data Center, Azure DevOps and
   Gitea/Forgejo, several per service (uses your GitHub CLI login
   automatically). List, check out and create pull/merge requests (with the
-  repository's PR templates). **Review them in Ferrum**: a click opens the
+  repository's PR templates). **Review them in Spider**: a click opens the
   request with its description, labels and reviewers; the **Conversation**
   (general comments and threads on lines, reply, resolve / unresolve);
   **Files changed** in the diff viewer, where a line's menu writes a comment
@@ -298,7 +298,7 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   has several. The clone dialog lists the accounts' repositories (SSH or
   HTTPS URL).
 - **Authentication**: HTTPS usernames/passwords and SSH passphrases asked in
-  a window (Ferrum is git's `GIT_ASKPASS`/`SSH_ASKPASS`; answers can be
+  a window (Spider is git's `GIT_ASKPASS`/`SSH_ASKPASS`; answers can be
   remembered until it closes), unknown SSH hosts shown with their
   fingerprints before trusting them. Settings > SSH keys lists the keys in
   `~/.ssh` and other locations, generates ED25519 keys, adds them to the
@@ -365,7 +365,7 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   optional form before running (text, branch, file, checkbox, choice, each
   value becoming `$name`); per-system commands; confirm, show output (live
   window, also in Activity) and refresh after. Teams can share them in
-  `.ferrum/custom-commands.json` (same format as "Copy as JSON"); each shared
+  `.spider/custom-commands.json` (same format as "Copy as JSON"); each shared
   command shows its text and asks for approval before its first run, and again
   when it changes.
 - **Status bar**: the current branch (a click opens quick checkout) with its
@@ -382,13 +382,13 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   file when git left one behind).
 - **Operation timeline — undo anything**: before every operation that
   rewrites or drops work (rebase, reset, merge, cherry-pick, amend, discard,
-  stash drop, branch and tag delete, force push, custom commands…) Ferrum saves
+  stash drop, branch and tag delete, force push, custom commands…) Spider saves
   a restore point: refs, HEAD, stashes, the index and the working tree
   (untracked files included, up to 100 MB) in hidden refs
-  (`refs/ferrum/restore/…`, never pushed), without touching your files. The
+  (`refs/spider/restore/…`, never pushed), without touching your files. The
   timeline (Edit > Operation timeline, Ctrl+Alt+Z) lists them by day with what
   changed (moved/deleted branches, dropped stashes, saved files) and the
-  backups of history rewrites (`refs/ferrum/backup/…`). "Restore…" brings back
+  backups of history rewrites (`refs/spider/backup/…`). "Restore…" brings back
   branches, tags, HEAD, stashes and, if you want, the files — after saving the
   current state as a new point, and ending a rebase or merge in progress.
   Ctrl+Z and the Undo button on the toast pick the newest step: a quick undo
@@ -398,7 +398,7 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   GitLab, Slack, Stripe, Google, OpenAI, Anthropic, npm, PyPI…), private keys,
   passwords in URLs, hard-coded secrets, `.env`/key files and high-entropy
   strings. A warning shows the lines found (masked) with Unstage, Ignore once,
-  Add to allowlist (per repository, stored as hashes) and Cancel; `ferrum:allow`
+  Add to allowlist (per repository, stored as hashes) and Cancel; `spider:allow`
   on a line accepts it. Rules can be turned off, custom patterns added, and the
   check disabled (Settings > Safety).
 - **Learning mode** (Window > Learning mode): a panel shows the git commands
@@ -422,7 +422,7 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   markers, issue number from the branch name) or from git's sample; edit with
   syntax colors; turn on and off (executable bit on Unix, `NAME.disabled` on
   Windows); delete with confirmation. The old text of a replaced or deleted
-  hook is copied to `.git/ferrum/hook-backups/` and can be restored from
+  hook is copied to `.git/spider/hook-backups/` and can be restored from
   "Earlier versions". "Run now" runs it as git would (`git hook run`, with a
   test message file for `commit-msg`), with its output in the window and the
   Activity window, after a restore point. Hooks managed by husky, lefthook,
@@ -514,21 +514,21 @@ On macOS, Cmd replaces Ctrl.
 
 ### Single instance and links
 
-`ferrum PATH` and `ferrum log -- FILE` hand the request to a running Ferrum
+`spider PATH` and `spider log -- FILE` hand the request to a running Spider
 (through a socket in its data folder) and exit; set
-`FERRUM_NO_SINGLE_INSTANCE=1` to always start a new window. To clone from the
-browser's "Open in Desktop" buttons, register Ferrum for the
+`SPIDER_NO_SINGLE_INSTANCE=1` to always start a new window. To clone from the
+browser's "Open in Desktop" buttons, register Spider for the
 `x-github-client` and `sourcetree` URL schemes: the Linux `.desktop` file does
 it already; on Windows add `HKEY_CURRENT_USER\Software\Classes\x-github-client`
 (with an empty `URL Protocol` value and `shell\open\command` =
-`"C:\path\to\ferrum.exe" "%1"`), and on macOS add the schemes to
-`CFBundleURLTypes` in `Ferrum.app/Contents/Info.plist`.
+`"C:\path\to\spider.exe" "%1"`), and on macOS add the schemes to
+`CFBundleURLTypes` in `Spider.app/Contents/Info.plist`.
 
 ## Structure
 
-- `crates/ferrum-core` — Git logic (libgit2 reads, git CLI writes), no UI code
-- `crates/ferrum-app` — desktop app (`egui`/`eframe`), binary `ferrum`
-- `crates/ferrum-app/assets/fonts` — embedded fonts (Inter and JetBrains Mono
+- `crates/spider-core` — Git logic (libgit2 reads, git CLI writes), no UI code
+- `crates/spider-app` — desktop app (`egui`/`eframe`), binary `spider`
+- `crates/spider-app/assets/fonts` — embedded fonts (Inter and JetBrains Mono
   under the OFL, Phosphor icons under MIT; licenses next to them), cut down by
   `scripts/build-fonts.py`
 
@@ -541,22 +541,22 @@ besides Podman. The `dev` helper lives in `~/containers` (see its README).
 dev rust cargo build            # build
 dev rust cargo test             # unit and UI tests
 dev rust cargo clippy --all-targets
-./target/debug/ferrum [path...] # run on the host
+./target/debug/spider [path...] # run on the host
 ./scripts/install-linux.sh      # release build + app menu entry (Linux)
 ```
 
 Without the container, plain `cargo build` / `cargo test` work too.
 
-Each tree-sitter grammar is a cargo feature of `ferrum-core` (`lang-rust`,
+Each tree-sitter grammar is a cargo feature of `spider-core` (`lang-rust`,
 `lang-cpp`, `lang-csharp`…, all on by default through the app's
 `all-languages` feature). For a smaller binary, pick some:
-`cargo build --release --no-default-features --features ferrum-core/lang-rust,ferrum-core/lang-python`.
+`cargo build --release --no-default-features --features spider-core/lang-rust,spider-core/lang-python`.
 
 ### Development aids
 
-- `FERRUM_SCREENSHOT=out.ppm ./target/debug/ferrum <repo>` saves a screenshot
-  and quits (`FERRUM_SCREENSHOT_FRAMES=N` waits longer).
-- `FERRUM_START="changes;select:unstaged:src/main.rs"` opens a specific screen;
+- `SPIDER_SCREENSHOT=out.ppm ./target/debug/spider <repo>` saves a screenshot
+  and quits (`SPIDER_SCREENSHOT_FRAMES=N` waits longer).
+- `SPIDER_START="changes;select:unstaged:src/main.rs"` opens a specific screen;
   the steps are listed in `startup_commands` in `app.rs` (diff options:
   `diff:sbs,wrap,find=TEXT,large,options,...`, see `diff_prefs::dev_step`;
   `relative-dates` in the commit list; details:
@@ -585,28 +585,28 @@ Each tree-sitter grammar is a cargo feature of `ferrum-core` (`lang-rust`,
   `ai:ollama=URL,MODEL` (turns AI on with that server), `ai:explain=N`,
   `ai:diff=PATH`, `ai:history=PATH`, `ai:split`, `ai:suggest`,
   `ai:search=TEXT`, `settings:ai`, see `app/ai.rs`).
-- `FERRUM_WINDOW_SIZE=1000x700` sets the first window size (narrow layouts).
-- `FERRUM_HOVER=X,Y` moves the pointer there once, to screenshot hover states
+- `SPIDER_WINDOW_SIZE=1000x700` sets the first window size (narrow layouts).
+- `SPIDER_HOVER=X,Y` moves the pointer there once, to screenshot hover states
   (tooltips, the commit preview card).
-- `FERRUM_TIMING=1` prints how long reloading a repository takes.
-- `ferrum --benchmark <repo> [runs]` times each reload step (branches, commits,
+- `SPIDER_TIMING=1` prints how long reloading a repository takes.
+- `spider --benchmark <repo> [runs]` times each reload step (branches, commits,
   graph layout, status…), loading the whole history, a path search and a text
   search, and prints the best and average of each. `scripts/benchmark.sh`
   runs it on large public repositories, with memory and GUI start time.
-- `FERRUM_START=update:appimage|windows|mac|script|flatpak` opens the update
+- `SPIDER_START=update:appimage|windows|mac|script|flatpak` opens the update
   window as that install kind.
 
 ## Installing
 
-Downloads, per OS, are on the [website](https://herlondf.github.io/ferrum/)
-and the [releases page](https://github.com/herlondf/ferrum/releases). Per-user
+Downloads, per OS, are on the [website](https://herlondf.github.io/spider/)
+and the [releases page](https://github.com/herlondf/spider/releases). Per-user
 install from the latest release, no root/admin, checked against `SHA256SUMS`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/herlondf/ferrum/main/get.sh | sh   # Linux
+curl -fsSL https://raw.githubusercontent.com/herlondf/spider/main/get.sh | sh   # Linux
 ```
 ```powershell
-irm https://raw.githubusercontent.com/herlondf/ferrum/main/get.ps1 | iex        # Windows
+irm https://raw.githubusercontent.com/herlondf/spider/main/get.ps1 | iex        # Windows
 ```
 
 ## Packaging and releases
@@ -617,15 +617,15 @@ uploading the files as artifacts. Every push to main whose version in
 and builds pass: bump with `scripts/bump-version.sh X.Y.Z` and push. File names carry no version
 (`releases/latest/download/<name>` always works):
 
-- Linux (`scripts/package-linux.sh`): `ferrum-linux-x86_64.tar.gz` (used by
+- Linux (`scripts/package-linux.sh`): `spider-linux-x86_64.tar.gz` (used by
   `get.sh`), `.AppImage`, `.deb`, `.rpm`
-- Windows (`scripts/package-windows.ps1`): `ferrum-windows-x86_64.zip` (used
-  by `get.ps1`) and an Inno Setup installer `ferrum-windows-x86_64-setup.exe`;
+- Windows (`scripts/package-windows.ps1`): `spider-windows-x86_64.zip` (used
+  by `get.ps1`) and an Inno Setup installer `spider-windows-x86_64-setup.exe`;
   the C runtime is linked statically (`.cargo/config.toml`)
-- macOS (`scripts/package-macos.sh`): a universal `Ferrum.app` in
-  `ferrum-macos-universal.dmg` and `.zip` (ad-hoc signed unless a Developer ID
+- macOS (`scripts/package-macos.sh`): a universal `Spider.app` in
+  `spider-macos-universal.dmg` and `.zip` (ad-hoc signed unless a Developer ID
   is configured)
-- Flatpak: `packaging/flatpak/io.github.herlondf.Ferrum.yml`, built in CI
+- Flatpak: `packaging/flatpak/io.github.herlondf.Spider.yml`, built in CI
   (`scripts/flatpak-build.sh` locally; AppStream metadata in `packaging/linux`)
 - `scripts/checksums.sh` writes `SHA256SUMS`; `scripts/release-manifests.py`
   writes the winget, Scoop, Homebrew and Flathub manifests

@@ -5,7 +5,7 @@
   document.getElementById("theme").addEventListener("click", function () {
     var next = root.dataset.theme === "light" ? "dark" : "light";
     root.dataset.theme = next;
-    localStorage.setItem("ferrum-theme", next);
+    localStorage.setItem("spider-theme", next);
   });
 
   // Tour: one screenshot after the other, like a short clip; a click picks one

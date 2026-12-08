@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Reproducible performance numbers for Ferrum on large public repositories.
+# Reproducible performance numbers for Spider on large public repositories.
 #
 #   scripts/benchmark.sh [--runs N] [--no-gui] [REPO...]
 #
 # REPO is a known name (git, linux, rust, react) or a path to a repository.
 # Default: git. Known repositories are cloned (full history) into
-# $FERRUM_BENCH_DIR (default target/bench-repos) on the first run.
+# $SPIDER_BENCH_DIR (default target/bench-repos) on the first run.
 #
 # For each repository it reports:
 #   - size: commits, refs, tracked files
-#   - `ferrum --benchmark`: every loading step (open, refs, first page of
+#   - `spider --benchmark`: every loading step (open, refs, first page of
 #     commits, graph layout, status...), then the whole history (scrolling to
 #     the end), a path search and a text search; best and average of N runs
 #   - peak memory of that load (max RSS, from /usr/bin/time)
 #   - GUI start: launch until the window has drawn the loaded history and
-#     saved a screenshot (FERRUM_SCREENSHOT), wall time and max RSS; needs a
+#     saved a screenshot (SPIDER_SCREENSHOT), wall time and max RSS; needs a
 #     display, skipped with --no-gui or when there is none
 #
 # The results go to stdout and to target/bench/RESULTS-<name>.md.
@@ -36,14 +36,14 @@ while [[ $# -gt 0 ]]; do
 done
 [[ ${#repos[@]} -gt 0 ]] || repos=(git)
 
-ferrum=${FERRUM:-$root/target/release/ferrum}
-if [[ ! -x $ferrum ]]; then
-    if command -v dev >/dev/null; then dev rust cargo build --release --locked -p ferrum
-    else cargo build --release --locked -p ferrum; fi
+spider=${SPIDER:-$root/target/release/spider}
+if [[ ! -x $spider ]]; then
+    if command -v dev >/dev/null; then dev rust cargo build --release --locked -p spider
+    else cargo build --release --locked -p spider; fi
 fi
 [[ -x /usr/bin/time ]] || { echo "needs GNU time (/usr/bin/time)" >&2; exit 1; }
 
-bench_dir=${FERRUM_BENCH_DIR:-$root/target/bench-repos}
+bench_dir=${SPIDER_BENCH_DIR:-$root/target/bench-repos}
 out_dir=$root/target/bench
 mkdir -p "$bench_dir" "$out_dir"
 
@@ -85,23 +85,23 @@ for spec in "${repos[@]}"; do
         echo "## $name"
         echo
         echo "- Date: $(date -u +%Y-%m-%d)"
-        echo "- Ferrum: $(git -C "$root" describe --always --dirty 2>/dev/null || echo unknown)"
+        echo "- Spider: $(git -C "$root" describe --always --dirty 2>/dev/null || echo unknown)"
         echo "- Machine: $(uname -sm), $(grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2- | sed 's/^ //' || echo unknown CPU), $(awk '/MemTotal/ {printf "%.0f GB RAM", $2/1048576}' /proc/meminfo 2>/dev/null)"
         echo "- Repository: $(git -C "$path" remote get-url origin 2>/dev/null || echo "$path") at $(git -C "$path" rev-parse --short HEAD)"
         echo "- Size: $(git -C "$path" rev-list --count --all) commits, $(git -C "$path" for-each-ref | wc -l) refs, $(git -C "$path" ls-files | wc -l) tracked files"
         echo
         echo '```'
-        "$ferrum" --benchmark "$path" "$runs" 2>/dev/null | grep -v '^Repository:'
+        "$spider" --benchmark "$path" "$runs" 2>/dev/null | grep -v '^Repository:'
         echo '```'
         echo
-        read -r _ rss < <(measure "$ferrum" --benchmark "$path" 1)
+        read -r _ rss < <(measure "$spider" --benchmark "$path" 1)
         echo "- Peak memory of a full load (\`--benchmark\`, 1 run): $((rss / 1024)) MB"
         if [[ $gui == 1 && -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then
             times=() mems=()
             for _ in $(seq "$runs"); do
                 data=$(mktemp -d)
-                read -r t m < <(measure env FERRUM_DATA_DIR="$data" FERRUM_NO_UPDATE_CHECK=1 \
-                    FERRUM_SCREENSHOT="$data/shot.ppm" FERRUM_SCREENSHOT_FRAMES=2 "$ferrum" "$path")
+                read -r t m < <(measure env SPIDER_DATA_DIR="$data" SPIDER_NO_UPDATE_CHECK=1 \
+                    SPIDER_SCREENSHOT="$data/shot.ppm" SPIDER_SCREENSHOT_FRAMES=2 "$spider" "$path")
                 rm -rf "$data"
                 times+=("$t") mems+=("$m")
             done

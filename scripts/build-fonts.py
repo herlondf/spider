@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the fonts embedded in Ferrum (crates/ferrum-app/assets/fonts).
+"""Builds the fonts embedded in Spider (crates/spider-app/assets/fonts).
 
 Needs fontTools (`pip install fonttools`) and the official releases, unpacked
 into one folder:
@@ -19,7 +19,7 @@ What it does:
   cut down to Latin, Greek, Cyrillic and common punctuation, without hinting.
   Other characters fall back to egui's built-in fonts.
 - Phosphor (regular weight) keeps every icon at its private-use codepoint, and
-  also gets the Unicode symbols Ferrum used before (see LEGACY) mapped to the
+  also gets the Unicode symbols Spider used before (see LEGACY) mapped to the
   matching icon, so text like "⚠ Conflicts" shows the same icon set.
 """
 
@@ -31,7 +31,7 @@ LATIN = "U+0020-007E,U+00A0-024F,U+0259,U+02B0-02FF,U+0300-036F,U+0370-03FF,U+04
 # Code also needs the arrows and box drawing.
 CODE = LATIN + ",U+2190-21FF,U+2500-259F"
 
-# Symbols used as icons in Ferrum's strings -> Phosphor icon name.
+# Symbols used as icons in Spider's strings -> Phosphor icon name.
 LEGACY = {
     "⚠": "warning",
     "✔": "check",

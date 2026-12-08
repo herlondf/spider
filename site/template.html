@@ -7,18 +7,18 @@
 <meta name="description" content="{{description}}">
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{description}}">
-<meta property="og:image" content="https://herlondf.github.io/ferrum/assets/screenshots/history-en-dark.png">
+<meta property="og:image" content="https://herlondf.github.io/spider/assets/screenshots/history-en-dark.png">
 <meta name="theme-color" content="#16171a">
 <link rel="icon" type="image/png" href="{{root}}assets/favicon.png">
-<link rel="alternate" hreflang="en" href="https://herlondf.github.io/ferrum/">
-<link rel="alternate" hreflang="pt-BR" href="https://herlondf.github.io/ferrum/pt-BR/">
+<link rel="alternate" hreflang="en" href="https://herlondf.github.io/spider/">
+<link rel="alternate" hreflang="pt-BR" href="https://herlondf.github.io/spider/pt-BR/">
 <link rel="preload" href="{{root}}assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{root}}style.css">
 <script>
   // Theme before first paint: ?theme=, the saved choice, else the system's.
   (function () {
     var q = location.search.match(/theme=(light|dark)/);
-    var t = (q && q[1]) || localStorage.getItem("ferrum-theme") ||
+    var t = (q && q[1]) || localStorage.getItem("spider-theme") ||
       (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
     document.documentElement.dataset.theme = t;
     // ?only=ID shows one section (for screenshots of the page).
@@ -32,7 +32,7 @@
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="{{home}}"><img src="{{root}}assets/ferrum-128.png" alt="" width="28" height="28">Ferrum</a>
+    <a class="brand" href="{{home}}"><img src="{{root}}assets/spider-128.png" alt="" width="28" height="28">Spider</a>
     <nav class="nav-links">
       <a href="#tour">{{nav_tour}}</a>
       <a href="#features">{{nav_features}}</a>
@@ -43,7 +43,7 @@
     <div class="nav-tools">
       <a class="icon-btn" href="{{other_url}}" hreflang="{{other_lang}}" title="{{other_title}}">{{icon:globe}}<span class="lang-label">{{other_label}}</span></a>
       <button class="icon-btn" id="theme" type="button" title="{{theme_toggle}}" aria-label="{{theme_toggle}}"><span class="theme-moon">{{icon:moon}}</span><span class="theme-sun">{{icon:sun}}</span></button>
-      <a class="icon-btn" href="https://github.com/herlondf/ferrum" title="GitHub" aria-label="GitHub">{{icon:github}}</a>
+      <a class="icon-btn" href="https://github.com/herlondf/spider" title="GitHub" aria-label="GitHub">{{icon:github}}</a>
     </div>
   </div>
 </header>
@@ -56,7 +56,7 @@
     <p class="lead">{{hero_lead}}</p>
     <div class="hero-actions">
       <a class="btn btn-primary" id="hero-download" href="#download">{{icon:download}}<span>{{hero_download}}</span></a>
-      <a class="btn btn-ghost" href="https://github.com/herlondf/ferrum">{{icon:github}}{{hero_source}}</a>
+      <a class="btn btn-ghost" href="https://github.com/herlondf/spider">{{icon:github}}{{hero_source}}</a>
     </div>
     <p class="hero-note">{{hero_note}}</p>
   </div>
@@ -115,7 +115,7 @@
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th></th><th class="us">Ferrum</th><th>Fork</th><th>GitKraken Desktop</th><th>Sourcetree</th></tr></thead>
+        <thead><tr><th></th><th class="us">Spider</th><th>Fork</th><th>GitKraken Desktop</th><th>Sourcetree</th></tr></thead>
         <tbody>
 {{compare_rows}}
         </tbody>
@@ -164,9 +164,9 @@
   <div class="wrap">
     <span>{{footer}}</span>
     <div class="links">
-      <a href="https://github.com/herlondf/ferrum">GitHub</a>
-      <a href="https://github.com/herlondf/ferrum/releases">{{footer_releases}}</a>
-      <a href="https://github.com/herlondf/ferrum/issues">{{footer_issues}}</a>
+      <a href="https://github.com/herlondf/spider">GitHub</a>
+      <a href="https://github.com/herlondf/spider/releases">{{footer_releases}}</a>
+      <a href="https://github.com/herlondf/spider/issues">{{footer_issues}}</a>
       <a href="{{other_url}}" hreflang="{{other_lang}}">{{other_label}}</a>
     </div>
   </div>

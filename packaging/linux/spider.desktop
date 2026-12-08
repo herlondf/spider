@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Spider
+GenericName=Git Client
+Comment=A fast, cross-platform Git client
+Exec=spider %U
+Icon=spider
+Terminal=false
+Categories=Development;RevisionControl;
+Keywords=git;version control;
+StartupWMClass=spider
+MimeType=x-scheme-handler/x-github-client;x-scheme-handler/sourcetree;

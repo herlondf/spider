@@ -1,10 +1,10 @@
 <#
   Builds the Windows release files into dist\:
-    ferrum-windows-x86_64.zip        ferrum.exe + licenses (get.ps1 installs it)
-    ferrum-windows-x86_64-setup.exe  Inno Setup installer (updates itself from the app)
+    spider-windows-x86_64.zip        spider.exe + licenses (get.ps1 installs it)
+    spider-windows-x86_64-setup.exe  Inno Setup installer (updates itself from the app)
 
-  Run from any folder after `cargo build --release --locked -p ferrum`, or let
-  this script build. Checks that ferrum.exe does not need the Visual C++
+  Run from any folder after `cargo build --release --locked -p spider`, or let
+  this script build. Checks that spider.exe does not need the Visual C++
   runtime (crt-static in .cargo/config.toml). Needs Inno Setup 6 (iscc) for the
   installer: `choco install innosetup` or `winget install JRSoftware.InnoSetup`;
   without it only the zip is built, unless -Strict (CI).
@@ -14,9 +14,9 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 
 $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
-$exe = 'target\release\ferrum.exe'
+$exe = 'target\release\spider.exe'
 if (-not (Test-Path $exe)) {
-  cargo build --release --locked -p ferrum
+  cargo build --release --locked -p spider
   if ($LASTEXITCODE) { throw 'cargo build failed' }
 }
 New-Item -ItemType Directory -Force dist | Out-Null
@@ -32,19 +32,19 @@ if ($dumpbin) {
   $deps = & $dumpbin.FullName /dependents $exe | Out-String
   if ($deps -match '(?i)vcruntime|msvcp|api-ms-win-crt') {
     Write-Host $deps
-    throw 'ferrum.exe depends on the Visual C++ runtime (see crt-static in .cargo/config.toml)'
+    throw 'spider.exe depends on the Visual C++ runtime (see crt-static in .cargo/config.toml)'
   }
-  Write-Host 'ferrum.exe does not need the Visual C++ runtime.'
+  Write-Host 'spider.exe does not need the Visual C++ runtime.'
 } elseif ($Strict) {
   throw 'dumpbin not found; cannot check the C runtime dependency'
 } else {
   Write-Warning 'dumpbin not found; skipping the C runtime check'
 }
 
-# Zip without a top folder: get.ps1 extracts it straight into %LOCALAPPDATA%\Ferrum.
-$zip = 'dist\ferrum-windows-x86_64.zip'
+# Zip without a top folder: get.ps1 extracts it straight into %LOCALAPPDATA%\Spider.
+$zip = 'dist\spider-windows-x86_64.zip'
 Remove-Item $zip -ErrorAction SilentlyContinue
-Compress-Archive -Path $exe, 'packaging\windows\ferrum.ico', README.md, LICENSE-MIT, LICENSE-APACHE `
+Compress-Archive -Path $exe, 'packaging\windows\spider.ico', README.md, LICENSE-MIT, LICENSE-APACHE `
   -DestinationPath $zip
 
 # Installer
@@ -55,7 +55,7 @@ if (-not $iscc) {
 }
 if ($iscc) {
   $path = if ($iscc.Source) { $iscc.Source } else { $iscc.FullName }
-  & $path /Q "/DAppVersion=$version" packaging\windows\ferrum.iss
+  & $path /Q "/DAppVersion=$version" packaging\windows\spider.iss
   if ($LASTEXITCODE) { throw 'iscc failed' }
 } elseif ($Strict) {
   throw 'Inno Setup (iscc) not found'

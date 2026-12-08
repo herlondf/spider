@@ -1,4 +1,4 @@
-/* Ferrum website. Colors and type follow the app (crates/ferrum-app/src/theme.rs). */
+/* Spider website. Colors and type follow the app (crates/spider-app/src/theme.rs). */
 
 @font-face {
   font-family: "Inter";
@@ -20,9 +20,9 @@
 }
 
 :root {
-  --accent: #e06a2e;
-  --accent-strong: #c9561c;
-  --accent-soft: rgba(224, 106, 46, 0.14);
+  --accent: #c4428a;
+  --accent-strong: #a8346f;
+  --accent-soft: rgba(196, 66, 138, 0.14);
   --on-accent: #fff;
   --bg: #16171a;
   --panel: #1e1f23;
@@ -40,8 +40,8 @@
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --accent-strong: #b84f17;
-  --accent-soft: rgba(224, 106, 46, 0.12);
+  --accent-strong: #9c2f6b;
+  --accent-soft: rgba(196, 66, 138, 0.12);
   --bg: #ffffff;
   --panel: #f7f7f8;
   --card: #ffffff;
@@ -118,7 +118,7 @@ code, kbd, pre { font-family: "JetBrains Mono", ui-monospace, monospace; font-si
 }
 .btn:hover { text-decoration: none; }
 .btn svg { width: 18px; height: 18px; }
-.btn-primary { background: var(--accent); color: var(--on-accent); box-shadow: 0 8px 24px rgba(224, 106, 46, 0.3); }
+.btn-primary { background: var(--accent); color: var(--on-accent); box-shadow: 0 8px 24px rgba(196, 66, 138, 0.3); }
 .btn-primary:hover { background: var(--accent-strong); }
 .btn-ghost { border-color: var(--border); color: var(--strong); }
 .btn-ghost:hover { background: var(--card); }
@@ -127,7 +127,7 @@ code, kbd, pre { font-family: "JetBrains Mono", ui-monospace, monospace; font-si
 .hero { padding: 88px 0 0; text-align: center; overflow: hidden; position: relative; }
 .hero::before {
   content: ""; position: absolute; inset: -200px 0 auto; height: 700px; z-index: -1;
-  background: radial-gradient(600px 300px at 50% 30%, rgba(224, 106, 46, 0.22), transparent 70%);
+  background: radial-gradient(600px 300px at 50% 30%, rgba(196, 66, 138, 0.22), transparent 70%);
 }
 .badge {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;

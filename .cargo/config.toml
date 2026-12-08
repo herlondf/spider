@@ -1,4 +1,4 @@
-# Windows: the C runtime goes inside ferrum.exe, so it runs on a clean Windows
+# Windows: the C runtime goes inside spider.exe, so it runs on a clean Windows
 # without the Visual C++ Redistributable (no "VCRUNTIME140.dll was not found").
 # scripts/package-windows.ps1 checks it with dumpbin.
 [target.x86_64-pc-windows-msvc]
