@@ -184,6 +184,9 @@ pub const SOURCES: &[&str] = &[
     include_str!("app/terminal.rs"),
     include_str!("ui/terminal.rs"),
     include_str!("i18n/pt_br/terminal.rs"),
+    include_str!("ui/hooks.rs"),
+    include_str!("ui/intent.rs"),
+    include_str!("i18n/pt_br/hooks.rs"),
 ];
 
 pub fn git(dir: &Path, args: &[&str]) -> String {

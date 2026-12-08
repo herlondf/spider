@@ -152,6 +152,8 @@ fn needs_point(op: &Op) -> Option<Vec<String>> {
         Op::SecretCheck(c) => return needs_point(&c.op),
         // Split into commits resets the index.
         Op::Ai(_) => Vec::new(),
+        // A hook run by hand may rewrite files (formatters, generators).
+        Op::Hook(_) => Vec::new(),
         _ => return None,
     })
 }

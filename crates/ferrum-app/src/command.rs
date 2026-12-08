@@ -309,6 +309,10 @@ pub enum Op {
     Ai(crate::ai::AiOp),
     /// Cleanup assistant and sparse checkout (see `cleanup_ops.rs`).
     Cleanup(crate::cleanup_ops::CleanupOp),
+    /// Running a hook by hand (see `ui::hooks`).
+    Hook(crate::ui::hooks::HookOp),
+    /// Pushing and fetching branch intents (see `ui::intent`).
+    Intent(crate::ui::intent::IntentOp),
 }
 
 impl Op {
@@ -416,6 +420,8 @@ impl Op {
             Op::Stack(s) => s.label(),
             Op::Ai(a) => a.label(),
             Op::Cleanup(c) => c.label(),
+            Op::Hook(h) => h.label(),
+            Op::Intent(i) => i.label(),
         }
     }
 
@@ -445,6 +451,8 @@ impl Op {
             Op::Stack(s) => s.refresh(),
             Op::Ai(a) => a.refresh(),
             Op::Cleanup(c) => c.refresh(),
+            // A hook may change files.
+            Op::Hook(_) => Refresh::Status,
             _ => Refresh::All,
         }
     }
@@ -579,6 +587,8 @@ impl Op {
             Op::Stack(s) => s.run(git, progress),
             Op::Ai(a) => a.run(git, progress),
             Op::Cleanup(c) => c.run(git, progress),
+            Op::Hook(h) => h.run(git, progress),
+            Op::Intent(i) => i.run(git, progress),
         }
     }
 }

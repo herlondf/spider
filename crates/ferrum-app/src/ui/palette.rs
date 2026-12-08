@@ -23,6 +23,8 @@ const PROVIDERS: &[Provider] = &[
     crate::ui::custom_commands::palette_entries,
     crate::ui::repo_manager::palette_entries,
     crate::ui::insights::palette_entries,
+    crate::ui::hooks::palette_entries,
+    crate::ui::intent::palette_entries,
 ];
 
 /// File matches shown at most.

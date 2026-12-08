@@ -507,12 +507,20 @@ fn repository(ui: &mut egui::Ui, bar: &Bar, cmds: &mut Commands) {
         crate::ui::gitflow::menu(ui, t, cmds);
         crate::ui::patches::menu(ui, t, cmds);
         crate::ui::stacks::repository_menu(ui, t, cmds);
+        crate::ui::intent::repository_menu(ui, t, cmds);
         crate::ui::custom_commands::repository_menu(ui, t, cmds);
     });
     ui.separator();
     command(ui, t!("Set repository identity…"), true, cmds, || {
         Command::Dialog(Dialog::identity(&t.identity))
     });
+    command(
+        ui,
+        t!("Git hooks…"),
+        true,
+        cmds,
+        crate::ui::hooks::open_command,
+    );
     command(ui, t!("Repository settings…"), true, cmds, || {
         Command::Repos(RepoCmd::Settings)
     });

@@ -585,8 +585,13 @@ fn local_folder_menu(ui: &mut egui::Ui, tab: &RepoTab, path: &str, cmds: &mut Co
 }
 
 /// Icon and counters on the right of a local branch.
-fn upstream_badge(ui: &egui::Ui, b: &BranchInfo) -> RichText {
+/// `intent` marks a branch with a plan (see `ui::intent`).
+fn upstream_badge(ui: &egui::Ui, b: &BranchInfo, intent: bool) -> RichText {
     let mut text = String::new();
+    if intent {
+        text.push_str(crate::icons::INTENT);
+        text.push(' ');
+    }
     if let Some((ahead, behind)) = b.ahead_behind {
         if ahead > 0 {
             text.push_str(&format!("⬆{ahead} "));
@@ -645,7 +650,9 @@ fn branch_row(
     };
     let selected = st.selection.contains(&b.name)
         || (b.target.is_some() && tab.history.selected == b.target && tab.view == View::History);
-    let button = egui::Button::selectable(selected, rich).right_text(upstream_badge(ui, b));
+    let intent = tab.intents.get(&b.name);
+    let badge = upstream_badge(ui, b, intent.is_some());
+    let button = egui::Button::selectable(selected, rich).right_text(badge);
     let (resp, action) = leaf(ui, st, key, button);
     let resp = resp.interact(egui::Sense::drag());
     if b.is_head && st.reveal {
@@ -653,7 +660,12 @@ fn branch_row(
         st.reveal = false;
     }
     drag_and_drop(ui, st, &resp, b, false);
-    let resp = resp.on_hover_text(branch_tooltip(b));
+    let mut tip = branch_tooltip(b);
+    if let Some(text) = intent {
+        let plan = crate::ui::intent::summary(text);
+        tip.push_str(&format!("\n\n{} {}", crate::icons::INTENT, plan));
+    }
+    let resp = resp.on_hover_text(tip);
     let ctrl = ui.input(|i| i.modifiers.command);
     if resp.clicked() && ctrl {
         if !st.selection.remove(&b.name) {
@@ -747,6 +759,7 @@ fn local_branch_menu(
         crate::ui::sync_ui::branch_menu(ui, tab, b, cmds);
         crate::ui::gitflow::branch_menu(ui, tab, &name, cmds);
         crate::ui::stacks::branch_menu(ui, tab, &name, cmds);
+        crate::ui::intent::branch_menu(ui, tab, &name, cmds);
         if let Some(m) = &b.missing_upstream {
             ui.colored_label(
                 ui.visuals().warn_fg_color,

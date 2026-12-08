@@ -367,8 +367,11 @@ pub fn delete_branches(git: &Git, branches: &[Merged], progress: &dyn Fn(&str)) 
         .collect();
     if !local.is_empty() {
         let mut args = vec!["branch", "-D", "--"];
-        args.extend(local);
+        args.extend(local.iter().copied());
         git.run(&args)?;
+        for b in &local {
+            let _ = crate::intent::remove(git, b);
+        }
     }
     let mut remotes: Vec<&str> = branches
         .iter()

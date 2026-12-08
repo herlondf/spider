@@ -37,6 +37,8 @@ mod fork_tools_tests;
 mod health_tests;
 #[cfg(test)]
 mod history_tests;
+#[cfg(test)]
+mod hooks_tests;
 mod hosted;
 #[cfg(test)]
 mod hosted_tests;

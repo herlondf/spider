@@ -223,6 +223,10 @@ pub const CURRENT: &str = CHECK;
 pub const AI: &str = SPARKLE;
 pub const INSIGHTS: &str = CHART_LINE;
 pub const CLEANUP: &str = BROOM;
+/// A branch's plan (see `ui::intent`).
+pub const INTENT: &str = FLAG;
+/// Git hooks (see `ui::hooks`).
+pub const HOOKS: &str = FILE_CODE;
 
 /// Size of icon-only buttons.
 pub const ICON_SIZE: f32 = 15.0;

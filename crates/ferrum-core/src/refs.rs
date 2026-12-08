@@ -23,6 +23,7 @@ pub fn rename_branch(
     mut progress: impl FnMut(&str),
 ) -> Result<()> {
     git.run(&["branch", "-m", old, new])?;
+    let _ = crate::intent::rename(git, old, new);
     let Some((remote, old_remote)) = remote else {
         return Ok(());
     };

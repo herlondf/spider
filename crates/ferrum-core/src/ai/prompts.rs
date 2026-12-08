@@ -238,16 +238,25 @@ pub fn pull_request(git: &Git, base: &str, head: &str, lang: &str, max: usize) -
     let three = format!("{base}...{head}");
     let stat = git.run(&["diff", "--no-color", "--stat", &three])?;
     let diff = git.run(&["diff", "--no-color", "--no-ext-diff", &three])?;
+    // The author's plan for the branch (see `intent`), when there is one.
+    let plan = crate::intent::read_at(git, head)
+        .map(|p| format!("Branch plan written by the author:\n{}\n\n", p.trim()))
+        .unwrap_or_default();
+    let (plan, _) = cap(&plan, max / 8);
     let (log, _) = cap(&log, max / 4);
-    let (diff, _) = cap(&diff, max.saturating_sub(log.len() + stat.len()));
+    let (diff, _) = cap(
+        &diff,
+        max.saturating_sub(plan.len() + log.len() + stat.len()),
+    );
     let system = format!(
         "You write pull request descriptions. Write in {lang}, in Markdown, without a title: a \
 short paragraph saying what the change does and why, then a \"Changes\" section with a short \
 bullet list, then a \"Testing\" section only if the changes show how it was tested. Be concise; \
-do not invent anything that is not in the commits or the diff."
+do not invent anything that is not in the commits or the diff (a branch plan, when given, says \
+what the author meant to do)."
     );
     Ok(Prompt::new(
         system,
-        format!("Commits:\n{log}\n\nFiles:\n{stat}\n\nDiff:\n{diff}"),
+        format!("{plan}Commits:\n{log}\n\nFiles:\n{stat}\n\nDiff:\n{diff}"),
     ))
 }

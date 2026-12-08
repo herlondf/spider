@@ -685,6 +685,7 @@ fn tab_view(
             }
             egui::CentralPanel::default_margins().show(ui, |ui| {
                 history::search_bar(ui, tab, settings, cmds);
+                crate::ui::intent::card(ui, tab);
                 history::commit_list(ui, tab, settings, cmds);
             });
             history_options::windows(ctx, tab, cmds);
@@ -722,4 +723,6 @@ fn tab_view(
         rebase::show(ctx, tab, cmds);
     }
     details::windows(ctx, tab, &mut settings.details, cmds);
+    crate::ui::hooks::window(ctx, tab, cmds);
+    crate::ui::intent::window(ctx, tab);
 }

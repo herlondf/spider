@@ -117,6 +117,8 @@ pub struct RepoTab {
     pub worktrees: Vec<WorktreeInfo>,
     /// Stacked branches (see `ui::stacks`).
     pub stacks: Vec<ferrum_core::stack::Stack>,
+    /// Plans of local branches, by name (see `ui::intent`).
+    pub intents: HashMap<String, String>,
     pub identity: Identity,
     pub uses_lfs: bool,
     pub hosted: Option<HostedRepo>,
@@ -147,6 +149,10 @@ pub struct RepoTab {
     pub details: crate::ui::details_model::DetailsState,
     pub overview: crate::ui::overview::OverviewState,
     pub insights: crate::ui::insights::InsightsState,
+    /// The Git hooks window.
+    pub hooks: crate::ui::hooks::HooksWindow,
+    /// The intent card and editor.
+    pub intent: crate::ui::intent::IntentState,
 
     pub undo: Vec<UndoEntry>,
     pub job: Option<Job>,
@@ -195,6 +201,7 @@ impl RepoTab {
             submodules: Vec::new(),
             worktrees: Vec::new(),
             stacks: Vec::new(),
+            intents: HashMap::new(),
             identity: Identity::default(),
             uses_lfs: false,
             hosted: None,
@@ -220,6 +227,8 @@ impl RepoTab {
             details: Default::default(),
             overview: Default::default(),
             insights: Default::default(),
+            hooks: Default::default(),
+            intent: Default::default(),
             undo: Vec::new(),
             job: None,
             pending_undo: None,
@@ -270,6 +279,8 @@ impl RepoTab {
         self.submodules = self.repo.submodules().unwrap_or_default();
         self.worktrees = self.repo.worktrees().unwrap_or_default();
         self.stacks = ferrum_core::stack::detect(&self.repo).unwrap_or_default();
+        let locals = self.branches.iter().filter(|b| b.kind == BranchKind::Local);
+        self.intents = ferrum_core::intent::read_all(&self.repo, locals.map(|b| b.name.as_str()));
         self.uses_lfs = self.repo.uses_lfs();
         self.hosted = crate::hosted::hosted_for(self);
         self.apply_search();

@@ -177,11 +177,14 @@ pub fn create_branch(git: &Git, name: &str, start: &str, checkout: bool) -> Resu
 
 pub fn rename_branch(git: &Git, old: &str, new: &str) -> Result<()> {
     git.run(&["branch", "-m", old, new])?;
+    // The branch's plan follows it (see `intent`); never fails the rename.
+    let _ = crate::intent::rename(git, old, new);
     Ok(())
 }
 
 pub fn delete_branch(git: &Git, name: &str, force: bool) -> Result<()> {
     git.run(&["branch", if force { "-D" } else { "-d" }, name])?;
+    let _ = crate::intent::remove(git, name);
     Ok(())
 }
 

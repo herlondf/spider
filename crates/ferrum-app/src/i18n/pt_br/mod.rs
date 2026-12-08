@@ -15,6 +15,7 @@ mod flow;
 mod fork_tools;
 mod health;
 mod history;
+mod hooks;
 mod hosted;
 mod local;
 mod main;
@@ -52,6 +53,7 @@ pub static TABLES: &[&[(&str, &str)]] = &[
     fork_tools::T,
     health::T,
     history::T,
+    hooks::T,
     hosted::T,
     local::T,
     preferences::T,

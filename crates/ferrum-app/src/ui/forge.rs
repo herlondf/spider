@@ -104,6 +104,12 @@ pub fn new_pull_request(tab: &RepoTab, branch: &str) -> ForgeDialog {
         .first()
         .map(|t| t.body.clone())
         .unwrap_or_default();
+    // The branch's plan starts the description (see `ui::intent`).
+    let body = match crate::ui::intent::pull_request_body(tab, branch) {
+        Some(plan) if body.trim().is_empty() => plan,
+        Some(plan) => format!("{plan}\n\n{body}"),
+        None => body,
+    };
     ForgeDialog::NewPullRequest(Box::new(NewPrForm {
         hosted: tab.hosted.clone(),
         remote,
