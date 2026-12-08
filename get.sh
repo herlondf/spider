@@ -16,7 +16,7 @@ case "$(uname -s)-$(uname -m)" in
         exit 1 ;;
     *)
         echo "No prebuilt Spider for $(uname -s) $(uname -m) yet." >&2
-        echo "Build it from source: https://github.com/$repo#building" >&2
+        echo "Build it from source: https://github.com/$repo#build-from-source" >&2
         exit 1 ;;
 esac
 if [ -n "${SPIDER_VERSION:-}" ]; then
