@@ -25,6 +25,8 @@ syntect = { version = "5.3.0", default-features = false, features = ["default-fa
 sys-locale = "0.3.2"
 fontdb = "0.23.0"
 serde_json = "1.0.154"
+vt100 = "0.18"
+portable-pty = "0.9"
 
 [features]
 # The tree-sitter grammars of the structural diff and semantic merge. For a

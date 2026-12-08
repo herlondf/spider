@@ -160,6 +160,8 @@ pub struct RepoTab {
     pub sync: crate::sync::TabSync,
     /// Restore points taken by this tab's jobs (see `timeline.rs`).
     pub timeline: crate::timeline::TabTimeline,
+    /// The built-in terminal panel and its shell (see `terminal`).
+    pub terminal: crate::terminal::TabTerminal,
 }
 
 impl RepoTab {
@@ -226,6 +228,7 @@ impl RepoTab {
             live: Default::default(),
             sync: Default::default(),
             timeline: Default::default(),
+            terminal: Default::default(),
         })
     }
 

@@ -72,6 +72,9 @@ mod sync;
 #[cfg(test)]
 mod sync_tests;
 mod tab;
+mod terminal;
+#[cfg(test)]
+mod terminal_tests;
 mod theme;
 mod timeline;
 mod ui;

@@ -74,6 +74,7 @@ actions! {
     Undo = "undo", t!("Undo the last operation"), ["Mod+Z"];
     Timeline = "operation_timeline", t!("Operation timeline (restore points)"), ["Mod+Alt+Z"];
     Terminal = "open_terminal", t!("Open in terminal"), ["Mod+Alt+T"];
+    ToggleTerminal = "toggle_terminal", t!("Show / hide the built-in terminal"), ["Mod+Backtick", "Mod+J"];
     FileManager = "open_file_manager", t!("Show in file manager"), ["Mod+Alt+O"];
     CloseTab = "close_tab", t!("Close tab"), ["Mod+W"];
     NewTab = "new_tab", t!("New tab (Repository Manager)"), ["Mod+T"];
@@ -431,6 +432,18 @@ fn check(ctx: &egui::Context, a: Action, consume: bool) -> bool {
             i.events.retain(|e| !hit(e));
         }
         found
+    })
+}
+
+/// Whether a key event is one of the keys of `a` (the built-in terminal
+/// lets these through while it has the keyboard focus).
+pub fn event_is(a: Action, key: Key, physical: Option<Key>, m: Modifiers) -> bool {
+    STATE.with(|s| {
+        s.borrow()
+            .map
+            .keys(a)
+            .iter()
+            .any(|c| c.matches(key, physical, m))
     })
 }
 

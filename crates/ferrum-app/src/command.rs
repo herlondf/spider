@@ -85,6 +85,8 @@ pub enum Command {
     Safety(crate::safety::SafetyCmd),
     /// Explain, split into commits, AI settings (see `ai.rs`).
     Ai(crate::ai::AiCmd),
+    /// The built-in terminal of the active tab (see `terminal`).
+    Terminal(crate::terminal::TerminalCmd),
 }
 
 pub enum DevStep {

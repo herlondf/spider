@@ -428,6 +428,41 @@ pub fn tools(ui: &mut egui::Ui, settings: &mut Settings) {
     });
     ui.add_space(10.0);
     ui.weak(t!("Custom commands can use $FILE, $LINE and $DIR (editor, terminal), $LOCAL and $REMOTE (diff), and $BASE, $LOCAL, $REMOTE and $MERGED (merge). Quote words with spaces."));
+    builtin_terminal(ui, &mut settings.terminal);
+}
+
+fn builtin_terminal(ui: &mut egui::Ui, t: &mut crate::terminal::TerminalSettings) {
+    subheading(ui, t!("Built-in terminal"));
+    grid(ui, "settings-builtin-terminal", |ui| {
+        ui.label(t!("Shell"));
+        let hint = if cfg!(windows) {
+            "powershell.exe"
+        } else {
+            "$SHELL"
+        };
+        ui.add(
+            egui::TextEdit::singleline(&mut t.shell)
+                .hint_text(hint)
+                .font(egui::TextStyle::Monospace)
+                .desired_width(300.0),
+        )
+        .on_hover_text(t!("Program and arguments. Empty: your login shell (PowerShell on Windows). Takes effect in new terminals."));
+        ui.end_row();
+        ui.label(t!("Font size"));
+        ui.add(egui::Slider::new(&mut t.font_size, 8.0..=24.0).step_by(0.5));
+        ui.end_row();
+        ui.label(t!("Scrollback lines"));
+        ui.add(
+            egui::DragValue::new(&mut t.scrollback)
+                .range(100..=100_000)
+                .speed(100),
+        );
+        ui.end_row();
+    });
+    ui.checkbox(
+        &mut t.button_opens_external,
+        t!("The toolbar's Terminal button opens the external terminal (Alt+click: the built-in one)"),
+    );
 }
 
 fn tool_combo(ui: &mut egui::Ui, id: &str, tool: &mut DiffTool) {
