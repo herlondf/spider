@@ -42,6 +42,9 @@ impl Language {
     /// The concrete language to use, resolving `System` from the OS locale.
     fn resolve(self) -> Language {
         match self {
+            // Tests look up English labels; the machine's locale must not
+            // switch a harness to Portuguese while another test runs.
+            Language::System if cfg!(test) => Language::English,
             Language::System => match sys_locale::get_locale() {
                 Some(l) if l.to_lowercase().starts_with("pt") => Language::PortugueseBrazil,
                 _ => Language::English,
