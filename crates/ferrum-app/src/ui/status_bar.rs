@@ -39,6 +39,7 @@ pub fn show(
         ui.spacing_mut().item_spacing.x = theme::SPACE_M;
         if let Some(tab) = tab {
             branch(ui, tab, cmds);
+            crate::ui::pr_review::head_badge(ui, tab, cmds);
             state(ui, tab.state);
         }
         let job = tab.and_then(|t| t.job.as_ref()).or(global_job);

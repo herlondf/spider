@@ -6,7 +6,7 @@ use super::http::{self, Auth, str_at, unexpected};
 use super::*;
 
 /// App passwords and API tokens go with the username; access tokens alone.
-fn auth(c: &Credentials) -> Auth {
+pub(super) fn auth(c: &Credentials) -> Auth {
     if c.user.trim().is_empty() {
         Auth::Bearer(c.token.clone())
     } else {
@@ -14,7 +14,7 @@ fn auth(c: &Credentials) -> Auth {
     }
 }
 
-fn values(body: &Value) -> Result<&Vec<Value>> {
+pub(super) fn values(body: &Value) -> Result<&Vec<Value>> {
     body.get("values")
         .and_then(Value::as_array)
         .ok_or_else(unexpected)
@@ -32,7 +32,7 @@ fn clone_link(r: &Value, names: &[&str]) -> String {
         .unwrap_or_default()
 }
 
-fn first_of(v: &Value, pointers: &[&str]) -> String {
+pub(super) fn first_of(v: &Value, pointers: &[&str]) -> String {
     pointers
         .iter()
         .map(|p| str_at(v, p))
@@ -60,6 +60,7 @@ fn parse_pull(v: &Value) -> Option<PullRequest> {
         url: str_at(v, "/links/html/href"),
         draft: v.get("draft").and_then(Value::as_bool).unwrap_or(false),
         updated_at: str_at(v, "/updated_on"),
+        head_sha: str_at(v, "/source/commit/hash"),
     })
 }
 
@@ -163,7 +164,7 @@ pub fn repos(base: &str, c: &Credentials) -> Result<Vec<RemoteRepo>> {
 
 // ----- Server / Data Center -----
 
-fn server_repo(repo: &HostedRepo) -> String {
+pub(super) fn server_repo(repo: &HostedRepo) -> String {
     let (project, name) = repo.owner_and_name();
     format!("projects/{project}/repos/{name}")
 }
@@ -189,6 +190,7 @@ fn server_parse_pull(v: &Value) -> Option<PullRequest> {
         url: str_at(v, "/links/self/0/href"),
         draft: v.get("draft").and_then(Value::as_bool).unwrap_or(false),
         updated_at: updated,
+        head_sha: str_at(v, "/fromRef/latestCommit"),
     })
 }
 

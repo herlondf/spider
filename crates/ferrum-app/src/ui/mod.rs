@@ -64,6 +64,7 @@ pub mod open_quickly;
 pub mod overview;
 pub mod palette;
 pub mod patches;
+pub mod pr_review;
 pub mod preferences;
 pub mod readme_images;
 pub mod rebase;

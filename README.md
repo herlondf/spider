@@ -259,7 +259,20 @@ A fast, cross-platform Git client written in Rust, inspired by Fork and GitKrake
   self-hosted), Bitbucket Cloud and Server/Data Center, Azure DevOps and
   Gitea/Forgejo, several per service (uses your GitHub CLI login
   automatically). List, check out and create pull/merge requests (with the
-  repository's PR templates); an **Issues** view with state, author,
+  repository's PR templates). **Review them in Ferrum**: a click opens the
+  request with its description, labels and reviewers; the **Conversation**
+  (general comments and threads on lines, reply, resolve / unresolve);
+  **Files changed** in the diff viewer, where a line's menu writes a comment
+  for the review; finish the review with Comment, Approve or Request changes;
+  **merge** (merge commit, squash or rebase, as the repository allows),
+  close and reopen. **CI checks** (GitHub check runs and commit statuses,
+  GitLab pipeline jobs, Gitea/Forgejo, Bitbucket and Azure DevOps statuses)
+  with their state, duration and log link, asked again while they run;
+  "Re-run failed" for GitHub Actions and GitLab pipelines; a state icon per
+  request in the list and for the current branch in the status bar. GitHub
+  and GitLab support everything; Gitea/Forgejo cannot reply to or resolve
+  threads through its API, Azure DevOps has no files tab, and Bitbucket
+  Server shows checks only. An **Issues** view with state, author,
   assignee, label and text filters, recent searches and "New issue"; GitHub
   notifications in the toolbar; "Open website" in the Repository menu; the
   remote used for pull requests and issues can be picked when a repository

@@ -34,6 +34,7 @@ pub fn parse_pull(v: &Value) -> Option<PullRequest> {
         url: str_at(v, "/html_url"),
         draft: v.get("draft").and_then(Value::as_bool).unwrap_or(false),
         updated_at: str_at(v, "/updated_at"),
+        head_sha: str_at(v, "/head/sha"),
     })
 }
 

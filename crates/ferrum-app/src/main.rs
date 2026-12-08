@@ -58,6 +58,8 @@ mod repo_settings;
 mod repos;
 #[cfg(test)]
 mod repos_tests;
+#[cfg(test)]
+mod review_tests;
 mod safety;
 #[cfg(test)]
 mod safety_tests;

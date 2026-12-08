@@ -1079,7 +1079,7 @@ fn diff(ui: &mut egui::Ui, tab: &mut RepoTab, cmds: &mut Commands) {
                 .then(|| partial_patch(&file, |hh, _| hh == h, a != Action::Stage))
                 .flatten(),
         ),
-        DiffAction::LoadFull | DiffAction::Reveal(_) => return,
+        DiffAction::LoadFull | DiffAction::Reveal(_) | DiffAction::Comment { .. } => return,
         DiffAction::Lines(a) => (
             a,
             partial_patch(

@@ -65,6 +65,27 @@ pub fn get_reply(url: &str, auth: &Auth) -> Result<Reply> {
     check(resp)
 }
 
+/// GET a raw text body (diffs), following redirects.
+pub fn get_text(url: &str, auth: &Auth) -> Result<String> {
+    let (k, v) = auth.header();
+    let mut resp = agent()
+        .get(url)
+        .header(k, &v)
+        .header("Accept", "text/plain, */*")
+        .call()
+        .map_err(net)?;
+    let status = resp.status().as_u16();
+    let text = resp.body_mut().read_to_string().unwrap_or_default();
+    if (200..300).contains(&status) {
+        return Ok(text);
+    }
+    let body: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+    Err(Error::Other(format!(
+        "HTTP {status}: {}",
+        error_detail(&body)
+    )))
+}
+
 pub fn post(url: &str, auth: &Auth, payload: &Value) -> Result<Value> {
     let (k, v) = auth.header();
     let resp = agent()
@@ -91,6 +112,17 @@ pub fn update(url: &str, auth: &Auth, payload: &Value, put: bool) -> Result<Valu
         .send_json(payload)
         .map_err(net)?;
     check(resp).map(|r| r.body)
+}
+
+pub fn delete(url: &str, auth: &Auth) -> Result<()> {
+    let (k, v) = auth.header();
+    let resp = agent()
+        .delete(url)
+        .header(k, &v)
+        .header("Accept", "application/json")
+        .call()
+        .map_err(net)?;
+    check(resp).map(drop)
 }
 
 pub fn put_empty(url: &str, auth: &Auth) -> Result<()> {

@@ -112,6 +112,16 @@ fn parses_remote_urls() {
         k("ssh://git@code.corp.com:2222/a/b.git"),
         Some((ForgeKind::Gitea, "code.corp.com:8443".into(), "a/b".into()))
     );
+    // Two servers on one host: the port picks the account.
+    let two = vec![
+        ("http://srv:1000".to_owned(), ForgeKind::GitHub),
+        ("http://srv:2000".to_owned(), ForgeKind::Gitea),
+    ];
+    let r = parse_remote_url_with("http://srv:2000/a/b.git", &two).unwrap();
+    assert_eq!(
+        (r.kind, r.host.as_str()),
+        (ForgeKind::Gitea, "http://srv:2000")
+    );
 }
 
 #[test]
