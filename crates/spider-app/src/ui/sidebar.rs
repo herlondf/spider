@@ -237,6 +237,14 @@ fn overlay_button(
 }
 
 /// Draws the rows inside an open header.
+/// A note in place of a section's rows, lined up with their text.
+fn empty_note(ui: &mut egui::Ui, text: &str) {
+    ui.horizontal(|ui| {
+        ui.add_space(ui.spacing().button_padding.x);
+        ui.weak(text);
+    });
+}
+
 pub(crate) fn children(
     ui: &mut egui::Ui,
     st: &mut SidebarState,
@@ -467,9 +475,9 @@ fn local_branches(ui: &mut egui::Ui, tab: &RepoTab, st: &mut SidebarState, cmds:
     }
     children(ui, st, "sec:branches", |ui, st| {
         if all.is_empty() {
-            ui.weak(t!("No branches yet."));
+            empty_note(ui, &t!("No branches yet."));
         } else if shown.is_empty() {
-            ui.weak(t!("No matches."));
+            empty_note(ui, &t!("No matches."));
         }
         selection_bar(ui, tab, st, cmds);
         let nodes = tree(shown, st.prefs.branch_sort, st.prefs.folders_first);
@@ -586,7 +594,7 @@ fn local_folder_menu(ui: &mut egui::Ui, tab: &RepoTab, path: &str, cmds: &mut Co
 
 /// Icon and counters on the right of a local branch.
 /// `intent` marks a branch with a plan (see `ui::intent`).
-fn upstream_badge(ui: &egui::Ui, b: &BranchInfo, intent: bool) -> RichText {
+fn upstream_badge(ui: &egui::Ui, b: &BranchInfo, intent: bool, has_remotes: bool) -> RichText {
     let mut text = String::new();
     if intent {
         text.push_str(crate::icons::INTENT);
@@ -604,12 +612,13 @@ fn upstream_badge(ui: &egui::Ui, b: &BranchInfo, intent: bool) -> RichText {
         text.push('⚠');
         return RichText::new(text).color(ui.visuals().warn_fg_color);
     }
-    // Tracked branches show a cloud, local-only ones a dashed circle.
-    text.push_str(if b.upstream.is_some() {
-        crate::icons::REMOTE
-    } else {
-        crate::icons::CIRCLE_DASHED
-    });
+    // Tracked branches show a cloud, local-only ones a dashed circle
+    // (pointless when there is no remote to publish to).
+    if b.upstream.is_some() {
+        text.push_str(crate::icons::REMOTE);
+    } else if has_remotes {
+        text.push_str(crate::icons::CIRCLE_DASHED);
+    }
     RichText::new(text).weak()
 }
 
@@ -651,7 +660,7 @@ fn branch_row(
     let selected = st.selection.contains(&b.name)
         || (b.target.is_some() && tab.history.selected == b.target && tab.view == View::History);
     let intent = tab.intents.get(&b.name);
-    let badge = upstream_badge(ui, b, intent.is_some());
+    let badge = upstream_badge(ui, b, intent.is_some(), !tab.remotes.is_empty());
     let button = egui::Button::selectable(selected, rich).right_text(badge);
     let (resp, action) = leaf(ui, st, key, button);
     let resp = resp.interact(egui::Sense::drag());
@@ -867,7 +876,15 @@ fn remotes(ui: &mut egui::Ui, tab: &RepoTab, st: &mut SidebarState, cmds: &mut C
     }
     children(ui, st, "sec:remotes", |ui, st| {
         if tab.remotes.is_empty() {
-            ui.weak(t!("No remotes."));
+            ui.horizontal(|ui| {
+                empty_note(ui, &t!("No remotes."));
+                if ui.link(t!("Add remote…")).clicked() {
+                    cmds.push(Command::Dialog(Dialog::AddRemote {
+                        name: String::new(),
+                        url: String::new(),
+                    }));
+                }
+            });
         }
         for remote in &tab.remotes {
             let prefix = format!("{}/", remote.name);
@@ -1192,7 +1209,7 @@ fn stashes(ui: &mut egui::Ui, tab: &RepoTab, st: &mut SidebarState, cmds: &mut C
     }
     children(ui, st, "sec:stashes", |ui, st| {
         if tab.stashes.is_empty() {
-            ui.weak(t!("No stashes."));
+            empty_note(ui, &t!("No stashes."));
         }
         for s in &tab.stashes {
             let selected = tab

@@ -204,6 +204,19 @@ pub fn search_bar(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &Settings, cmd
         }
         if changed {
             tab.apply_search();
+            // A selection the filter hides moves to the first result.
+            if let Some(rows) = &tab.history.visible
+                && let Some(&first) = rows.first()
+                && !tab
+                    .history
+                    .selected
+                    .and_then(|id| tab.index.get(&id))
+                    .is_some_and(|i| rows.contains(i))
+            {
+                let id = tab.commits[first].id;
+                tab.history.selected = Some(id);
+                tab.load_commit(id, false);
+            }
         }
         if tab.history.ext.mode == SearchMode::Ask && tab.history.search.is_empty() {
             tab.history.ext.ask = Default::default();
@@ -795,6 +808,20 @@ fn paint_row(
         }
     }
     let summary_end = origin.x + galley.size().x;
+    // The searched text is marked in each result.
+    if tab.history.visible.is_some() && ext.mode == SearchMode::Text {
+        // The diff view's find color.
+        let alpha = if visuals.dark_mode { 90 } else { 120 };
+        let fill = Color32::from_rgba_unmultiplied(0xf0, 0xc0, 0x20, alpha);
+        for range in find_ci(&summary, tab.history.search.trim()) {
+            let a = summary[..range.start].chars().count();
+            let b = summary[..range.end].chars().count();
+            let a = galley.pos_from_cursor(egui::text::CCursor::new(a));
+            let b = galley.pos_from_cursor(egui::text::CCursor::new(b));
+            let r = Rect::from_min_max(origin + a.min.to_vec2(), origin + b.max.to_vec2());
+            desc.rect_filled(r.intersect(desc_rect), 2.0, fill);
+        }
+    }
     desc.galley(origin, galley, text);
     let mut tail = summary_end + 6.0;
     if ext.has_body.contains(&commit.id) {
@@ -1438,9 +1465,48 @@ fn commit_menu(ui: &mut egui::Ui, tab: &RepoTab, i: usize, cmds: &mut Commands) 
     }
 }
 
+/// Byte ranges of `needle` in `hay`, ignoring case (by character, so the
+/// ranges stay on `hay`'s boundaries).
+fn find_ci(hay: &str, needle: &str) -> Vec<std::ops::Range<usize>> {
+    let needle: Vec<char> = needle.chars().flat_map(char::to_lowercase).collect();
+    let mut out = Vec::new();
+    if needle.is_empty() {
+        return out;
+    }
+    let chars: Vec<(usize, char)> = hay.char_indices().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let mut j = i;
+        let mut k = 0;
+        while k < needle.len() && j < chars.len() {
+            let lower: Vec<char> = chars[j].1.to_lowercase().collect();
+            if needle.get(k..k + lower.len()) != Some(lower.as_slice()) {
+                break;
+            }
+            k += lower.len();
+            j += 1;
+        }
+        if k == needle.len() {
+            let end = chars.get(j).map_or(hay.len(), |c| c.0);
+            out.push(chars[i].0..end);
+            i = j.max(i + 1);
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_search_text_ignoring_case() {
+        assert_eq!(find_ci("Fix Ação e ação", "AÇÃO"), vec![4..10, 13..19]);
+        assert_eq!(find_ci("abc", ""), Vec::<std::ops::Range<usize>>::new());
+        assert_eq!(find_ci("aaa", "aa"), vec![0..2]);
+    }
 
     #[test]
     fn recognizes_conventional_prefixes() {

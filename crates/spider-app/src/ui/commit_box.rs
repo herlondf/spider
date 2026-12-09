@@ -296,6 +296,14 @@ fn message_fields(
     authors(tab);
     let authors = &tab.changes.ui.commit.authors;
     let font = egui::FontId::monospace(12.5);
+    let height = ui.ctx().content_rect().height();
+    let rows = if height < 620.0 {
+        1
+    } else if height < 780.0 {
+        2
+    } else {
+        5
+    };
     let out = egui::ScrollArea::vertical()
         .id_salt("commit-body-scroll")
         .max_height(240.0)
@@ -309,7 +317,8 @@ fn message_fields(
                         .hint_text(t!("Description (optional)"))
                         .font(font.clone())
                         .margin(egui::vec2(8.0, 6.0))
-                        .desired_rows(5)
+                        // Low windows keep room for the file lists.
+                        .desired_rows(rows)
                         .desired_width(f32::INFINITY),
                     |q| {
                         let Some(query) = message::co_author_query(q.word) else {
@@ -590,8 +599,12 @@ fn buttons(
         t!("Resolve the conflicts first")
     } else if !has_message {
         t!("Write a commit message first")
+    } else if staged == 0 && !tab.changes.amend && tab.status.unstaged.is_empty() {
+        t!("Nothing to commit: there are no changes")
     } else if staged == 0 && !tab.changes.amend {
         t!("Stage some changes first")
+    } else if tab.busy() {
+        t!("Wait for the running operation to finish")
     } else {
         String::new()
     };

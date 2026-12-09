@@ -595,6 +595,14 @@ pub fn repo_buttons(
                 };
                 let op = op.map(|o| crate::sync::with_options(o, &settings.sync));
                 let tip = crate::ui::learning::tip(ui.ctx(), tip, op.as_ref());
+                // A greyed-out button says why.
+                let tip = if tab.remotes.is_empty() {
+                    t!("This repository has no remotes. Add one in the sidebar.")
+                } else if b != Tb::Fetch && tab.head.is_none() {
+                    t!("Check out a branch first")
+                } else {
+                    tip
+                };
                 let main = main.on_hover_text(tip);
                 let caret = r.caret.map(|c| c.on_hover_text(more));
                 // A plain click runs; Alt/Ctrl+click, right-click or the ⏷ opens the dialog.

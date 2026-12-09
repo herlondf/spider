@@ -264,8 +264,12 @@ fn assistant(ui: &mut egui::Ui, tab: &RepoTab, cmds: &mut Commands) {
     } else {
         icons::ROBOT.to_owned()
     };
-    let text = if n > 0 {
-        small(label).color(ui.visuals().selection.bg_fill)
+    // The accent reads in both themes; on the open (selected) button the
+    // selection's text color does.
+    let text = if n > 0 && tab.assistant.open {
+        small(label).color(ui.visuals().selection.stroke.color)
+    } else if n > 0 {
+        small(label).color(theme::accent(ui))
     } else {
         small(label)
     };
