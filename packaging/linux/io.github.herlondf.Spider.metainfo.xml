@@ -66,6 +66,19 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.1" date="2026-12-08">
+      <description>
+        <p>Gemini support, easier AI setup and a cleaner interface.</p>
+        <ul>
+          <li>Gemini as an AI provider, and the Gemini CLI</li>
+          <li>Anthropic sign-in installs its tool by itself, no Go needed</li>
+          <li>No console window when Spider starts on Windows</li>
+          <li>Local changes as a folder tree, with foldable sections</li>
+          <li>Clearer assistant commands, Google sign-in and Azure DevOps token fixes</li>
+          <li>Many layout, wording and consistency fixes across the app</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-08">
       <description>
         <p>Ferrum is now Spider, with a new icon and a magenta accent. Your settings, restore points and stacks carry over.</p>
