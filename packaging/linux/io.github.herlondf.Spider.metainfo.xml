@@ -66,6 +66,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.3" date="2026-12-09">
+      <description>
+        <p>SSH keys for Azure DevOps: RSA 4096 is picked by default when an Azure DevOps account is connected, and keys Azure DevOps refuses are marked, with a shortcut to generate an RSA key.</p>
+      </description>
+    </release>
     <release version="0.2.2" date="2026-12-09">
       <description>
         <p>spider --version and spider --help print to the terminal instead of trying to open them as repositories.</p>
