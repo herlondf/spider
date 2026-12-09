@@ -24,4 +24,10 @@ pub static T: &[(&str, &str)] = &[
         "Add an account of GitHub, GitLab, Bitbucket, Azure DevOps or Gitea to see its details and repositories.",
         "Adicione uma conta do GitHub, GitLab, Bitbucket, Azure DevOps ou Gitea para ver os detalhes e os repositórios.",
     ),
+    (
+        "Azure DevOps does not accept {} keys, only RSA.",
+        "O Azure DevOps não aceita chaves {}, só RSA.",
+    ),
+    ("Generate an RSA key…", "Gerar uma chave RSA…"),
+    ("(not for Azure DevOps)", "(não serve no Azure DevOps)"),
 ];

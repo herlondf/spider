@@ -60,8 +60,14 @@ pub struct GenerateForm {
 }
 
 impl GenerateForm {
-    pub fn new() -> Self {
-        let kind = ssh::KeyType::default();
+    /// `azure`: someone with an Azure DevOps account starts on RSA, the
+    /// only kind Azure DevOps accepts (and every other service too).
+    pub fn new(azure: bool) -> Self {
+        let kind = if azure {
+            ssh::KeyType::Rsa
+        } else {
+            ssh::KeyType::default()
+        };
         Self {
             kind,
             path: free_path(kind),
@@ -129,9 +135,10 @@ impl GenerateForm {
                 ui.end_row();
             });
         if self.kind == ssh::KeyType::Ed25519 {
-            ui.weak(t!(
-                "Azure DevOps only accepts RSA keys: choose RSA 4096 for it."
-            ));
+            ui.colored_label(
+                ui.visuals().warn_fg_color,
+                t!("Azure DevOps only accepts RSA keys: choose RSA 4096 for it."),
+            );
         }
         let mismatch = self.passphrase != self.confirm;
         if mismatch {
@@ -157,6 +164,11 @@ impl GenerateForm {
         }
         None
     }
+}
+
+/// Whether an Azure DevOps account is connected.
+fn uses_azure(settings: &Settings) -> bool {
+    settings.accounts.iter().any(|a| a.kind == ForgeKind::Azure)
 }
 
 /// The first free `~/.ssh/id_<type>[_N]`.
@@ -546,7 +558,7 @@ pub fn ssh_keys(ui: &mut egui::Ui, st: &mut State, settings: &mut Settings, cmds
     let keys = s.keys.get_or_insert_with(|| all_keys(settings)).clone();
     ui.horizontal(|ui| {
         if ui.button(t!("Generate new key…")).clicked() {
-            s.generate = Some(GenerateForm::new());
+            s.generate = Some(GenerateForm::new(uses_azure(settings)));
         }
         if ui.button(t!("Add existing key…")).clicked()
             && let Some(p) = rfd::FileDialog::new()
@@ -588,9 +600,17 @@ pub fn ssh_keys(ui: &mut egui::Ui, st: &mut State, settings: &mut Settings, cmds
     if keys.is_empty() {
         ui.weak(t!("No SSH keys found in ~/.ssh."));
     }
+    // With a single key there is nothing to choose: show it.
+    if s.selected.is_none() && keys.len() == 1 {
+        s.selected = Some(keys[0].private.clone());
+    }
     for k in &keys {
         let name = k.private.to_string_lossy();
-        let text = format!("{name}   {}", k.kind);
+        let text = if k.kind.contains("rsa") {
+            format!("{name}   {}", k.kind)
+        } else {
+            format!("{name}   {}   {}", k.kind, t!("(not for Azure DevOps)"))
+        };
         let on = s.selected.as_ref() == Some(&k.private);
         if ui.selectable_label(on, text).clicked() {
             s.selected = Some(k.private.clone());
@@ -618,6 +638,18 @@ pub fn ssh_keys(ui: &mut egui::Ui, st: &mut State, settings: &mut Settings, cmds
                     ui.end_row();
                 }
             });
+        if !key.kind.contains("rsa") {
+            // Azure DevOps refuses these with "Valid keys will start with ssh-rsa".
+            ui.horizontal_wrapped(|ui| {
+                ui.colored_label(
+                    ui.visuals().warn_fg_color,
+                    t!("Azure DevOps does not accept {} keys, only RSA.", key.kind),
+                );
+                if ui.link(t!("Generate an RSA key…")).clicked() {
+                    s.generate = Some(GenerateForm::new(true));
+                }
+            });
+        }
         ui.weak(t!("Public key"));
         let mut text = key.public_key.clone();
         ui.add(
@@ -702,7 +734,7 @@ impl SetupWizard {
         Self {
             account: upload_targets(settings).first().map(|(i, _)| *i),
             use_existing: keys.first().map(|k| k.private.clone()),
-            generate: GenerateForm::new(),
+            generate: GenerateForm::new(uses_azure(settings)),
             task: None,
             result: None,
             keys,
