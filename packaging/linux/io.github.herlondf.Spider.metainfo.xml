@@ -66,6 +66,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.2" date="2026-12-09">
+      <description>
+        <p>spider --version and spider --help print to the terminal instead of trying to open them as repositories.</p>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-08">
       <description>
         <p>Gemini support, easier AI setup and a cleaner interface.</p>
