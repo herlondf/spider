@@ -44,9 +44,11 @@ impl SpiderApp {
         if !tab.terminal.open {
             return;
         }
+        // About a third of the window: the view above stays usable.
+        let height = (ui.available_height() * 0.3).clamp(140.0, 320.0);
         egui::Panel::bottom("terminal")
             .resizable(true)
-            .default_size(260.0)
+            .default_size(height)
             .min_size(90.0)
             .frame(
                 egui::Frame::side_top_panel(ui.style()).inner_margin(egui::Margin {

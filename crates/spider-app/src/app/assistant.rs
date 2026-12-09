@@ -54,9 +54,11 @@ impl SpiderApp {
         if !tab.assistant.open {
             return;
         }
+        // Narrow windows keep most of their width for the view.
+        let width = (ui.available_width() * 0.3).clamp(280.0, 360.0);
         egui::Panel::right("ai-assistant")
             .resizable(true)
-            .default_size(380.0)
+            .default_size(width)
             .min_size(280.0)
             .show(ui, |ui| {
                 crate::ui::assistant::show(ui, tab, &prefs, &cfg, cmds)

@@ -81,6 +81,15 @@ fn only_operations_that_drop_work_get_a_restore_point() {
     };
     assert!(saves_point(&push(true)));
     assert!(!saves_point(&push(false)));
+    // The assistant's commands: only those that write get a point.
+    let ai = |args: &[&str]| {
+        Op::Ai(crate::ai::AiOp::Git {
+            args: args.iter().map(|a| a.to_string()).collect(),
+            slot: Default::default(),
+        })
+    };
+    assert!(!saves_point(&ai(&["log", "--oneline", "-5"])));
+    assert!(saves_point(&ai(&["reset", "--hard", "HEAD~1"])));
 }
 
 #[test]

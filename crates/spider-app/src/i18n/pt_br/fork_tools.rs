@@ -102,7 +102,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     (
         "Remove the git-flow settings of this repository? Branches are kept.",
-        "Remover as configurações do git-flow deste repositório? Os branches são mantidos.",
+        "Remover as configurações do git-flow deste repositório? As branches são mantidas.",
     ),
     ("Reset bisect", "Encerrar bisect"),
     (
@@ -134,9 +134,9 @@ pub static T: &[(&str, &str)] = &[
     ("Start release", "Iniciar release"),
     ("Start release…", "Iniciar release…"),
     ("Start {} {}", "Iniciar {} {}"),
-    ("Support prefix", "Prefixo de support"),
+    ("Support prefix", "Prefixo de suporte"),
     ("Tag message", "Mensagem da tag"),
-    ("The branch {} does not exist.", "O branch {} não existe."),
+    ("The branch {} does not exist.", "A branch {} não existe."),
     (
         "The good commit must be an ancestor of the bad one.",
         "O commit bom deve ser ancestral do ruim.",
@@ -174,7 +174,7 @@ pub static T: &[(&str, &str)] = &[
     ("{} is not a patch.", "{} não é um patch."),
     (
         "{} will be created from {}.",
-        "{} será criado a partir de {}.",
+        "A branch {} será criada a partir de {}.",
     ),
     ("— first bad commit:", "— primeiro commit ruim:"),
     (

@@ -107,11 +107,7 @@ pub fn show_view(
 ) {
     let ctx = ui.ctx().clone();
     let Some(hosted) = tab.hosted.clone() else {
-        ui.centered_and_justified(|ui| {
-            ui.weak(t!(
-                "This repository has no remote on a known hosting service."
-            ));
-        });
+        crate::ui::forge::no_hosted_remote(ui, tab, cmds);
         return;
     };
     // Poll the requests.

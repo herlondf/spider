@@ -71,10 +71,14 @@ pub fn looks_binary(path: &str) -> bool {
         .is_some_and(|e| BINARY_EXTENSIONS.contains(&e.as_str()))
 }
 
+/// Leaves Spider's own refs out of `--all` (must come before it).
+const OWN_REFS: &str = "--exclude=refs/spider/*";
+
 /// The `limit` paths with the largest versions anywhere in history
 /// (`git rev-list --objects --all` + `git cat-file --batch-check`).
 pub fn largest_files(git: &Git, limit: usize) -> Result<Vec<BigFile>> {
-    let objects = git.run(&["rev-list", "--objects", "--all"])?;
+    // Spider's own refs (restore points, notes) are not the user's history.
+    let objects = git.run(&["rev-list", "--objects", OWN_REFS, "--all"])?;
     let mut paths: HashMap<&str, &str> = HashMap::new();
     let mut input = String::new();
     for line in objects.lines() {
@@ -133,7 +137,7 @@ pub fn largest_files(git: &Git, limit: usize) -> Result<Vec<BigFile>> {
         f.in_head = head_tree
             .as_ref()
             .is_some_and(|t| t.get_path(Path::new(&f.path)).is_ok());
-        let n = git.run(&["rev-list", "--all", "--count", "--", &f.path])?;
+        let n = git.run(&["rev-list", OWN_REFS, "--all", "--count", "--", &f.path])?;
         f.commits = n.trim().parse().unwrap_or(0);
     }
     Ok(list)
@@ -429,6 +433,26 @@ pub fn gc(git: &Git, aggressive: bool, progress: &dyn Fn(&str)) -> Result<(u64, 
 mod tests {
     use super::*;
     use crate::testutil::TestRepo;
+
+    #[test]
+    fn largest_files_skips_spiders_own_refs() {
+        let t = TestRepo::new();
+        t.commit("a.txt", "x", "first");
+        // A restore point: a commit only reachable from refs/spider/.
+        t.write("snapshot.json", &"s".repeat(9000));
+        t.git.run(&["add", "snapshot.json"]).unwrap();
+        let tree = t.git.run(&["write-tree"]).unwrap();
+        let c = t
+            .git
+            .run(&["commit-tree", tree.trim(), "-m", "restore point"])
+            .unwrap();
+        t.git
+            .run(&["update-ref", "refs/spider/restore/1", c.trim()])
+            .unwrap();
+        t.git.run(&["reset", "-q"]).unwrap();
+        let list = largest_files(&t.git, 10).unwrap();
+        assert!(list.iter().all(|f| f.path != "snapshot.json"), "{list:?}");
+    }
 
     #[test]
     fn largest_files_lists_history_blobs() {

@@ -588,12 +588,19 @@ fn stack_rows(
         Some(s.branches.len()),
         None,
     );
+    let mut tip = t!(
+        "Stack of {} on {}",
+        stack_ops::branches(s.branches.len()),
+        s.trunk
+    );
+    if s.needs_restack() {
+        tip.push('\n');
+        tip.push_str(&t!(
+            "⚠ marks branches not based on the latest commit of the one below: restack to fix."
+        ));
+    }
     h.resp
-        .on_hover_text(t!(
-            "Stack of {} on {}",
-            stack_ops::branches(s.branches.len()),
-            s.trunk
-        ))
+        .on_hover_text(tip)
         .context_menu(|ui| stack_menu(ui, tab, s, cmds));
     if !h.open {
         return;
@@ -603,7 +610,7 @@ fn stack_rows(
             let text = icons::tinted(
                 icons::ARROWS_CLOCKWISE,
                 ui.visuals().warn_fg_color,
-                t!("Restack needed…"),
+                t!("Restack…"),
             );
             let b = egui::Button::new(text).frame_when_inactive(false);
             if ui
@@ -674,6 +681,11 @@ fn stack_rows(
             cmds.push(Command::SelectCommit(id));
         }
     });
+}
+
+/// A menu entry without an icon (the main menu has none).
+fn plain_item(ui: &mut egui::Ui, label: String, enabled: bool) -> bool {
+    ui.add_enabled(enabled, egui::Button::new(label)).clicked()
 }
 
 fn item(ui: &mut egui::Ui, icon: &str, label: String, enabled: bool) -> bool {
@@ -759,30 +771,20 @@ pub fn repository_menu(ui: &mut egui::Ui, tab: &RepoTab, cmds: &mut Commands) {
     ui.separator();
     let idle = !tab.busy();
     let dirty = !tab.status.is_empty();
-    if item(
-        ui,
-        icons::ARROWS_IN_SIMPLE,
-        t!("Absorb local changes into commits…"),
-        idle && dirty,
-    ) {
+    if plain_item(ui, t!("Absorb local changes into commits…"), idle && dirty) {
         cmds.push(Command::Dialog(crate::ui::absorb::open(tab)));
         ui.close();
     }
     if let Some(head) = tab.head.clone() {
         match stack::stack_of(&tab.stacks, &head) {
             Some(s) => {
-                if item(
-                    ui,
-                    icons::ARROWS_CLOCKWISE,
-                    t!("Restack {}…", s.top().name),
-                    idle,
-                ) {
+                if plain_item(ui, t!("Restack {}…", s.top().name), idle) {
                     cmds.push(Command::Dialog(restack(s)));
                     ui.close();
                 }
             }
             None => {
-                if item(ui, icons::STACK, t!("Stack a new branch on top…"), idle) {
+                if plain_item(ui, t!("Stack a new branch on top…"), idle) {
                     cmds.push(Command::Dialog(add_branch(Insert::Above(head))));
                     ui.close();
                 }

@@ -29,7 +29,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     (
         "Fetch first, or the branch lives in a fork",
-        "Faça fetch antes, ou o branch está num fork",
+        "Faça fetch antes, ou a branch está num fork",
     ),
     ("Log in to {} to review.", "Entre no {} para revisar."),
     (

@@ -9,7 +9,7 @@ pub static T: &[(&str, &str)] = &[
     ("Locks…", "Bloqueios…"),
     (
         "Download the LFS files of the current branch",
-        "Baixa os arquivos LFS do branch atual",
+        "Baixa os arquivos LFS da branch atual",
     ),
     (
         "Download and check out the LFS files",
@@ -110,7 +110,7 @@ pub static T: &[(&str, &str)] = &[
     ("Branch (optional)", "Branch (opcional)"),
     (
         "leave empty for the default branch",
-        "deixe vazio para o branch padrão",
+        "deixe vazio para a branch padrão",
     ),
     (
         "Moves {} and updates .gitmodules.",

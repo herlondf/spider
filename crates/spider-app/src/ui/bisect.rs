@@ -239,8 +239,14 @@ pub fn show_dialog(
     let items = refs(tab);
     let row = |ui: &mut egui::Ui, label: String, salt: &str, value: &mut String, m: Mark| {
         ui.horizontal(|ui| {
-            ui.colored_label(mark_color(m, ui.visuals().dark_mode), "•");
-            ui.label(label);
+            // A fixed label column, so both fields line up.
+            let size = egui::vec2(200.0, ui.spacing().interact_size.y);
+            let layout = egui::Layout::left_to_right(egui::Align::Center);
+            ui.allocate_ui_with_layout(size, layout, |ui| {
+                ui.set_min_size(size);
+                ui.colored_label(mark_color(m, ui.visuals().dark_mode), "•");
+                ui.label(label);
+            });
             crate::ui::filter_combo::filter_combo(ui, salt, value, &items, 280.0, true);
         });
         match commit_line(tab, value) {

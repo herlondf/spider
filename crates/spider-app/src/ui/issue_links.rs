@@ -114,6 +114,8 @@ pub fn window(ctx: &egui::Context, tab: &mut RepoTab) {
     egui::Window::new(t!("Issue links"))
         .open(&mut open)
         .default_width(560.0)
+        .pivot(egui::Align2::CENTER_CENTER)
+        .default_pos(ctx.content_rect().center())
         .show(ctx, |ui| {
             ui.label(t!("Commit summaries matching a pattern link to the URL. $1, $2… are the pattern's groups; $0 is the whole match."));
             if let Some(h) = &hosted {

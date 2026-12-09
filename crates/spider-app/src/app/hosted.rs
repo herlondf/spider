@@ -227,10 +227,12 @@ impl SpiderApp {
     }
 
     fn notifications_window(&mut self, ctx: &egui::Context, cmds: &mut Commands) {
-        let n = &mut self.hosted.notifications;
-        if !n.open {
+        if !self.hosted.notifications.open {
             return;
         }
+        // Without a GitHub account there is nothing to show: say how to get one.
+        let has_account = !self.notification_accounts().is_empty();
+        let n = &mut self.hosted.notifications;
         let mut open = true;
         let mut refresh = false;
         let mut mark_read = false;
@@ -239,6 +241,8 @@ impl SpiderApp {
             .open(&mut open)
             .collapsible(false)
             .default_size([520.0, 420.0])
+            .pivot(egui::Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     refresh = ui.button(t!("⟳ Refresh")).clicked();
@@ -259,7 +263,18 @@ impl SpiderApp {
                     ui.colored_label(ui.visuals().error_fg_color, format!("⚠ {e}"));
                 }
                 ui.separator();
-                if n.list.is_empty() {
+                if !has_account {
+                    ui.label(t!("Notifications come from a connected GitHub account."));
+                    ui.add_space(crate::theme::SPACE_S);
+                    if ui
+                        .add(crate::theme::primary(t!("Connect a GitHub account…")))
+                        .clicked()
+                    {
+                        cmds.push(Command::DevStep(crate::command::DevStep::SettingsSection(
+                            "accounts".into(),
+                        )));
+                    }
+                } else if n.list.is_empty() {
                     ui.weak(t!("No unread notifications"));
                 }
                 egui::ScrollArea::vertical()

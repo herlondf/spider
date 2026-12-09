@@ -134,9 +134,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     (
         "Choose the target branch first",
-        "Escolha o branch de destino primeiro",
+        "Escolha a branch de destino primeiro",
     ),
-    ("Reviews git diff {}...{}", "Revisa git diff {}...{}"),
     // ----- Natural-language search -----
     ("Since", "Desde"),
     ("Until", "Até"),

@@ -292,7 +292,7 @@ fn action_tile(
     title: &str,
     text: &str,
 ) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, 64.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, 76.0), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, title));
     if !ui.is_rect_visible(rect) {
         return resp;
@@ -325,21 +325,29 @@ fn action_tile(
         accent,
     );
     let x = rect.left() + 60.0;
-    let clip = p.with_clip_rect(rect.shrink(4.0));
-    clip.text(
-        egui::pos2(x, rect.center().y - 9.0),
-        egui::Align2::LEFT_CENTER,
-        title,
-        theme::strong_font(14.5),
-        v.strong_text_color(),
-    );
-    clip.text(
-        egui::pos2(x, rect.center().y + 10.0),
-        egui::Align2::LEFT_CENTER,
+    let room = (rect.right() - 10.0 - x).max(20.0);
+    // The title on one line, the text on up to two, cut with "…": tiles
+    // are narrow on small windows.
+    let fit = |text: &str, font: egui::FontId, color: Color32, rows: usize| {
+        let mut job = egui::text::LayoutJob::simple(text.to_owned(), font, color, room);
+        job.wrap.max_rows = rows;
+        job.wrap.break_anywhere = false;
+        job.wrap.overflow_character = Some('…');
+        ui.fonts_mut(|f| f.layout_job(job))
+    };
+    let title = fit(title, theme::strong_font(14.5), v.strong_text_color(), 1);
+    let text = fit(
         text,
         egui::FontId::proportional(12.0),
         v.weak_text_color(),
+        2,
     );
+    let gap = 3.0;
+    let top = rect.center().y - (title.size().y + gap + text.size().y) / 2.0;
+    let below = top + title.size().y + gap;
+    let clip = p.with_clip_rect(rect.shrink(4.0));
+    clip.galley(egui::pos2(x, top), title, Color32::PLACEHOLDER);
+    clip.galley(egui::pos2(x, below), text, Color32::PLACEHOLDER);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
@@ -1298,9 +1306,7 @@ fn keys(ui: &egui::Ui, m: &mut Manager) -> Option<Action> {
 
 fn workspaces(ui: &mut egui::Ui, m: &mut Manager, lib: &mut Library, cmds: &mut Commands) {
     side_title(ui, icons::BROWSERS, &t!("Workspaces"));
-    ui.weak(t!(
-        "Each workspace remembers its own tabs. Nest them with /."
-    ));
+    ui.weak(t!("Each workspace remembers its own set of open tabs."));
     let active = lib.workspace.clone();
     let default = ui.add(egui::Button::selectable(
         active.is_empty(),
@@ -1337,16 +1343,26 @@ fn workspaces(ui: &mut egui::Ui, m: &mut Manager, lib: &mut Library, cmds: &mut 
         });
     }
     ui.horizontal(|ui| {
-        ui.add(
+        let width = if m.new_workspace.trim().is_empty() {
+            ui.available_width()
+        } else {
+            ui.available_width() - 90.0
+        };
+        let field = ui.add(
             egui::TextEdit::singleline(&mut m.new_workspace)
-                .hint_text(t!("New workspace"))
-                .desired_width(150.0),
+                .hint_text(t!("New workspace, e.g. Work/Client"))
+                .desired_width(width),
         );
         let name = crate::repos::clean_workspace_name(&m.new_workspace);
-        if ui
-            .add_enabled(!name.is_empty(), egui::Button::new(t!("Add")))
-            .clicked()
-        {
+        // The button appears once there is a name to add.
+        let enter = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+        let add = !name.is_empty()
+            && (ui
+                .add(egui::Button::new(icons::text(icons::PLUS, t!("Add"))))
+                .on_hover_text(t!("A / in the name puts it inside another workspace"))
+                .clicked()
+                || enter);
+        if add {
             lib.add_workspace(&name);
             m.new_workspace.clear();
         }

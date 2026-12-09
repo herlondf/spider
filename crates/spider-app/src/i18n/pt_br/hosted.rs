@@ -224,7 +224,7 @@ pub static T: &[(&str, &str)] = &[
     ("AI code review…", "Revisão de código por IA…"),
     (
         "Ask the AI tool from Settings > AI to review the changes of this branch",
-        "Pede à ferramenta de IA de Configurações > IA que revise as mudanças deste branch",
+        "Pede à ferramenta de IA de Configurações > IA que revise as mudanças desta branch",
     ),
     ("AI review", "Revisão por IA"),
     (

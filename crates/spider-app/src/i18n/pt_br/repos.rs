@@ -55,10 +55,6 @@ pub static T: &[(&str, &str)] = &[
     ),
     // ----- Workspaces -----
     ("Workspaces", "Espaços de trabalho"),
-    (
-        "Each workspace remembers its own tabs. Nest them with /.",
-        "Cada espaço de trabalho lembra suas próprias abas. Aninhe-os com /.",
-    ),
     ("Default workspace", "Espaço de trabalho padrão"),
     ("New workspace", "Novo espaço de trabalho"),
     ("Add", "Adicionar"),
@@ -161,11 +157,10 @@ pub static T: &[(&str, &str)] = &[
     ("Commits", "Commits"),
     ("Contributors", "Colaboradores"),
     ("Local branches", "Branches locais"),
-    ("Remote branches", "Branches remotos"),
+    ("Remote branches", "Branches remotas"),
     ("Size on disk", "Tamanho em disco"),
     ("First commit", "Primeiro commit"),
     ("Last commit", "Último commit"),
     ("Pull requests use {}.", "Pull requests usam {}."),
-    ("{} worktrees", "{} worktrees"),
     ("{} submodules", "{} submódulos"),
 ];

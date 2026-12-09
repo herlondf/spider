@@ -291,11 +291,7 @@ pub fn show_view(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &Settings, cmds
     }
     crate::ui::pr_review::list_checks_tick(ui.ctx(), tab, settings);
     let Some(hosted) = tab.hosted.clone() else {
-        ui.centered_and_justified(|ui| {
-            ui.weak(t!(
-                "This repository has no remote on a known hosting service."
-            ));
-        });
+        no_hosted_remote(ui, tab, cmds);
         return;
     };
     let noun = hosted.kind.request_name();
@@ -1022,6 +1018,42 @@ fn login_dialog(ui: &mut egui::Ui, f: &mut LoginForm, cmds: &mut Commands) -> bo
         });
     });
     keep
+}
+
+/// Pull requests and issues need a remote on a hosting service: say so and
+/// offer the way there.
+pub fn no_hosted_remote(ui: &mut egui::Ui, tab: &RepoTab, cmds: &mut Commands) {
+    ui.vertical_centered(|ui| {
+        ui.add_space(ui.available_height() / 3.0);
+        ui.label(
+            egui::RichText::new(crate::icons::GIT_PULL_REQUEST)
+                .size(32.0)
+                .weak(),
+        );
+        ui.add_space(crate::theme::SPACE_S);
+        ui.label(crate::theme::strong(t!(
+            "This repository has no remote on a known hosting service."
+        )));
+        ui.weak(t!(
+            "Add a remote on GitHub, GitLab, Bitbucket, Azure DevOps or Gitea, and connect the account to see its pull requests and issues."
+        ));
+        ui.add_space(crate::theme::SPACE_M);
+        if tab.remotes.is_empty()
+            && ui
+                .add(crate::theme::primary(t!("Add remote…")))
+                .clicked()
+        {
+            cmds.push(Command::Dialog(Dialog::AddRemote {
+                name: "origin".into(),
+                url: String::new(),
+            }));
+        }
+        if ui.button(t!("Connect an account…")).clicked() {
+            cmds.push(Command::DevStep(crate::command::DevStep::SettingsSection(
+                "accounts".into(),
+            )));
+        }
+    });
 }
 
 #[cfg(test)]

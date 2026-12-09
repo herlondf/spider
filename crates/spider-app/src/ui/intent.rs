@@ -71,7 +71,7 @@ pub fn edit(tab: &mut RepoTab, branch: &str) {
     tab.intent.editor = Some(Editor {
         branch: branch.to_owned(),
         text: if before.is_empty() {
-            intent::TEMPLATE.to_owned()
+            intent::template(&t!("Goal"), &t!("Plan"), &t!("Out of scope"))
         } else {
             before.clone()
         },
@@ -192,7 +192,7 @@ pub fn card(ui: &mut egui::Ui, tab: &mut RepoTab) {
                             egui_commonmark::CommonMarkViewer::new().show(
                                 ui,
                                 &mut st.markdown,
-                                &text,
+                                &intent::without_empty_items(&text),
                             );
                         });
                 }
@@ -222,6 +222,8 @@ pub fn window(ctx: &egui::Context, tab: &mut RepoTab) {
         .id(egui::Id::unique("intent-editor"))
         .open(&mut open)
         .default_size([820.0, 520.0])
+        .pivot(egui::Align2::CENTER_CENTER)
+        .default_pos(ctx.content_rect().center())
         .show(ctx, |ui| {
             ui.weak(t!(
                 "What this branch is for, with a checklist. Kept in git notes ({}), it follows the branch through new commits and rebases.",
@@ -251,7 +253,7 @@ pub fn window(ctx: &egui::Context, tab: &mut RepoTab) {
                         egui_commonmark::CommonMarkViewer::new().show(
                             ui,
                             &mut ed.preview,
-                            &ed.text,
+                            &intent::without_empty_items(&ed.text),
                         );
                     });
             });

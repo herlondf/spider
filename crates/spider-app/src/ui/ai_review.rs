@@ -39,10 +39,6 @@ impl ReviewWindow {
         }
     }
 
-    pub fn running(&self) -> bool {
-        self.running.is_some()
-    }
-
     fn start(&mut self, ctx: &egui::Context) {
         let (dir, base, head) = (self.dir.clone(), self.base.clone(), self.head.clone());
         let template = self.prompt.clone();
@@ -68,7 +64,12 @@ pub fn review_diff(dir: &std::path::Path, base: &str, head: &str) -> Result<Stri
 
 fn prompt(dir: &std::path::Path, template: &str, base: &str, head: &str) -> Result<Prompt, String> {
     let diff = review_diff(dir, base, head)?;
-    Ok(Prompt::new("", ai_message::build_prompt(template, &diff)))
+    let mut text = ai_message::build_prompt(template, &diff);
+    // Answer in the language the user reads the app in.
+    if crate::i18n::portuguese() {
+        text.push_str("\n\nAnswer in Brazilian Portuguese.");
+    }
+    Ok(Prompt::new("", text))
 }
 
 /// The branch a review compares `rev` with: the remote's default branch, or main/master.
@@ -138,23 +139,51 @@ pub fn show(
         .default_size([720.0, 560.0])
         .pivot(egui::Align2::CENTER_CENTER)
         .default_pos(ctx.content_rect().center())
+        .collapsible(false)
         .resizable(true)
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(t!("Base"));
-                ui.add(egui::TextEdit::singleline(&mut w.base).desired_width(200.0));
+                ui.add(egui::TextEdit::singleline(&mut w.base).desired_width(180.0));
                 ui.label(t!("Changes of"));
-                ui.add(egui::TextEdit::singleline(&mut w.head).desired_width(200.0));
+                ui.add(egui::TextEdit::singleline(&mut w.head).desired_width(180.0));
+                // The main action, next to what it reviews.
+                if let Some(stream) = &w.running {
+                    ui.spinner();
+                    ui.label(t!("Reviewing…"));
+                    if ui.button(t!("Cancel")).clicked() {
+                        stream.cancel();
+                    }
+                } else {
+                    let ready = settings.ai.enabled
+                        && !w.base.trim().is_empty()
+                        && !w.head.trim().is_empty();
+                    if ui
+                        .add_enabled(ready, crate::theme::primary(t!("Start review")))
+                        .clicked()
+                    {
+                        w.start(ctx);
+                    }
+                }
             });
             ui.horizontal(|ui| {
-                ui.weak(t!("Reviews git diff {}...{}", w.base, w.head));
+                ui.weak(t!(
+                    "Compares what {} adds since it left {}.",
+                    w.head.trim(),
+                    w.base.trim()
+                ));
                 crate::ui::ai_common::badge(ui);
+                if let Some(Ok(text)) = &w.output
+                    && ui.button(t!("Copy")).clicked()
+                {
+                    cmds.push(Command::Copy(text.clone()));
+                }
             });
             if !settings.ai.enabled {
                 crate::ui::ai_common::off_card(ui, cmds);
             }
             egui::CollapsingHeader::new(t!("Prompt"))
-                .default_open(w.output.is_none() && !w.running())
+                .default_open(false)
                 .show(ui, |ui| {
                     ui.add(
                         egui::TextEdit::multiline(&mut w.prompt)
@@ -170,30 +199,6 @@ pub fn show(
                         }
                     });
                 });
-            ui.horizontal(|ui| {
-                if let Some(stream) = &w.running {
-                    ui.spinner();
-                    ui.label(t!("Reviewing…"));
-                    if ui.button(t!("Cancel")).clicked() {
-                        stream.cancel();
-                    }
-                } else {
-                    let ready = settings.ai.enabled
-                        && !w.base.trim().is_empty()
-                        && !w.head.trim().is_empty();
-                    if ui
-                        .add_enabled(ready, egui::Button::new(t!("Start review")))
-                        .clicked()
-                    {
-                        w.start(ctx);
-                    }
-                }
-                if let Some(Ok(text)) = &w.output
-                    && ui.button(t!("Copy")).clicked()
-                {
-                    cmds.push(Command::Copy(text.clone()));
-                }
-            });
             ui.separator();
             egui::ScrollArea::vertical()
                 .auto_shrink(false)
