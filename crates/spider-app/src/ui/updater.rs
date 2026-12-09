@@ -170,37 +170,43 @@ fn body(
         }
     }
     ui.add_space(theme::SPACE_L);
+    // Release notes on the left; Close | main action on the right, as in
+    // every dialog.
     ui.horizontal(|ui| {
-        let can = st.install.can_update();
-        match &st.phase {
-            Phase::Idle | Phase::Failed(_) if can => {
-                let label = match st.phase {
-                    Phase::Failed(_) => t!("Try again"),
-                    _ => t!("Install and restart"),
-                };
-                if ui.add(theme::primary(label)).clicked() {
-                    st.start(ui.ctx(), repo);
-                }
-            }
-            Phase::Working(_) => {
-                if ui.add(theme::secondary(t!("Cancel"))).clicked() {
-                    st.progress.cancel.store(true, Ordering::Relaxed);
-                }
-            }
-            Phase::Ready(restart) if ui.add(theme::primary(t!("Restart now"))).clicked() => {
-                match self_update::restart(restart) {
-                    Ok(()) => ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close),
-                    Err(e) => st.phase = Phase::Failed(e.to_string()),
-                }
-            }
-            _ => {}
-        }
         if ui.button(t!("Release notes")).clicked() {
             ui.ctx().open_url(egui::OpenUrl::new_tab(url));
         }
-        if !matches!(st.phase, Phase::Working(_)) && ui.button(t!("Close")).clicked() {
-            close = true;
-        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let can = st.install.can_update();
+            match &st.phase {
+                Phase::Idle | Phase::Failed(_) if can => {
+                    let label = match st.phase {
+                        Phase::Failed(_) => t!("Try again"),
+                        _ => t!("Install and restart"),
+                    };
+                    if ui.add(theme::primary(label)).clicked() {
+                        st.start(ui.ctx(), repo);
+                    }
+                }
+                Phase::Working(_) => {
+                    if ui.add(theme::secondary(t!("Cancel"))).clicked() {
+                        st.progress.cancel.store(true, Ordering::Relaxed);
+                    }
+                }
+                Phase::Ready(restart) if ui.add(theme::primary(t!("Restart now"))).clicked() => {
+                    match self_update::restart(restart) {
+                        Ok(()) => ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close),
+                        Err(e) => st.phase = Phase::Failed(e.to_string()),
+                    }
+                }
+                _ => {}
+            }
+            if !matches!(st.phase, Phase::Working(_))
+                && ui.add(theme::secondary(t!("Close"))).clicked()
+            {
+                close = true;
+            }
+        });
     });
     // The Windows installer closes and restarts Spider by itself.
     if matches!(st.phase, Phase::Ready(Restart::Quit)) {

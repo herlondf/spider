@@ -220,5 +220,8 @@ fn a_change_card_shows_git_once_and_what_it_does() {
     a.propose(vec!["log".into(), "--oneline".into()], "why".into());
     let card = a.cards.last().unwrap();
     assert_eq!(card.command(), "git log --oneline");
-    assert_eq!(card.what_it_does().as_deref(), Some("Shows the commit history."));
+    assert_eq!(
+        card.what_it_does().as_deref(),
+        Some("Shows the commit history.")
+    );
 }

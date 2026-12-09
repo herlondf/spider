@@ -26,8 +26,8 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Next", "Avançar"),
     (
-        "Not now? \"Skip\" goes on; File > Account & Sync… has it later.",
-        "Agora não? \"Pular\" segue em frente; depois está em Arquivo > Conta e sincronização…",
+        "Not now? \"Skip\" goes on; File > Sync (Google)… has it later.",
+        "Agora não? \"Pular\" segue em frente; depois está em Arquivo > Sincronização (Google)…",
     ),
     (
         "Not now? \"Skip\" goes on; Settings > AI has the same choices later.",

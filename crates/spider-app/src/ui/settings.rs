@@ -55,8 +55,8 @@ impl Section {
             Section::Profiles => t!("👤 Profiles"),
             Section::Commit => t!("✔ Commit"),
             Section::Ai => t!("💡 AI"),
-            Section::Accounts => t!("☁ Accounts"),
-            Section::Sync => t!("↻ Account & Sync"),
+            Section::Accounts => t!("☁ Git services"),
+            Section::Sync => t!("↻ Sync (Google)"),
             Section::Ssh => t!("🔐 SSH keys"),
             Section::Shortcuts => t!("⌘ Shortcuts"),
             Section::Commands => t!("▶ Custom commands"),
@@ -110,27 +110,35 @@ pub fn show(
     cmds: &mut Commands,
 ) {
     let mut open = win.open;
+    // One size for every section (wide sections made it jump), about three
+    // quarters of the window's height.
+    let area = ctx.content_rect();
+    let size = egui::vec2(
+        (area.width() - 48.0).clamp(560.0, 880.0),
+        (area.height() * 0.75).clamp(320.0, 760.0),
+    );
     egui::Window::new(t!("Settings"))
         .id(egui::Id::unique("settings-window"))
         .open(&mut open)
         .collapsible(false)
-        .resizable(true)
-        .default_size([680.0, 440.0])
+        .resizable(false)
+        .fixed_size(size)
         .pivot(egui::Align2::CENTER_CENTER)
-        .default_pos(ctx.content_rect().center())
-        .min_size([520.0, 300.0])
+        .default_pos(area.center())
         .show(ctx, |ui| {
             ui.horizontal_top(|ui| {
                 ui.vertical(|ui| {
-                    ui.set_width(130.0);
+                    ui.set_width(NAV_WIDTH);
                     for s in Section::ALL {
                         let selected = win.section == s;
                         if ui
                             .add(
                                 egui::Button::selectable(selected, s.label())
                                     .right_text("")
-                                    .min_size(egui::vec2(130.0, 26.0)),
+                                    .truncate()
+                                    .min_size(egui::vec2(NAV_WIDTH, 26.0)),
                             )
+                            .on_hover_text(s.label())
                             .clicked()
                         {
                             win.section = s;
@@ -139,50 +147,69 @@ pub fn show(
                 });
                 ui.separator();
                 ui.vertical(|ui| {
+                    let width = ui.available_width();
                     egui::ScrollArea::vertical()
                         .auto_shrink([false, false])
-                        .show(ui, |ui| match win.section {
-                            Section::General => general(ui, settings),
-                            Section::Appearance => {
-                                heading(ui, &t!("Appearance"));
-                                crate::ui::preferences::appearance(ui, settings);
+                        .max_height(size.y)
+                        .show(ui, |ui| {
+                            // Wide content wraps instead of widening the window.
+                            ui.set_max_width(width - 14.0);
+                            match win.section {
+                                Section::General => general(ui, settings),
+                                Section::Appearance => {
+                                    heading(ui, &t!("Appearance"));
+                                    crate::ui::preferences::appearance(ui, settings);
+                                }
+                                Section::Git => {
+                                    heading(ui, "Git");
+                                    crate::ui::preferences::git(ui, &mut win.prefs, settings, cmds);
+                                    crate::ui::submodules::settings_block(ui, settings);
+                                }
+                                Section::Tools => {
+                                    heading(ui, &t!("External tools"));
+                                    crate::ui::preferences::tools(ui, settings);
+                                    crate::ui::smart_merge::settings_block(ui, &mut settings.diff);
+                                }
+                                Section::Profiles => profiles(ui, win, settings, cmds),
+                                Section::Commit => super::commit_settings::commit(ui, settings),
+                                Section::Ai => crate::ui::ai_settings::section(ui, settings),
+                                Section::Accounts => crate::ui::accounts::accounts(
+                                    ui,
+                                    &mut win.accounts,
+                                    settings,
+                                    cmds,
+                                ),
+                                Section::Sync => crate::ui::sync::section(
+                                    ui,
+                                    &mut win.sync,
+                                    settings,
+                                    cloud,
+                                    cmds,
+                                ),
+                                Section::Ssh => crate::ui::accounts::ssh_keys(
+                                    ui,
+                                    &mut win.accounts,
+                                    settings,
+                                    cmds,
+                                ),
+                                Section::Shortcuts => crate::ui::shortcuts::section(ui, settings),
+                                Section::Commands => {
+                                    crate::ui::custom_commands::settings_section(ui, settings, cmds)
+                                }
+                                Section::Safety => {
+                                    crate::ui::safety_settings::section(ui, settings, cmds)
+                                }
+                                Section::About => about(ui, win, cmds),
                             }
-                            Section::Git => {
-                                heading(ui, "Git");
-                                crate::ui::preferences::git(ui, &mut win.prefs, settings, cmds);
-                                crate::ui::submodules::settings_block(ui, settings);
-                            }
-                            Section::Tools => {
-                                heading(ui, &t!("External tools"));
-                                crate::ui::preferences::tools(ui, settings);
-                                crate::ui::smart_merge::settings_block(ui, &mut settings.diff);
-                            }
-                            Section::Profiles => profiles(ui, win, settings, cmds),
-                            Section::Commit => super::commit_settings::commit(ui, settings),
-                            Section::Ai => crate::ui::ai_settings::section(ui, settings),
-                            Section::Accounts => {
-                                crate::ui::accounts::accounts(ui, &mut win.accounts, settings, cmds)
-                            }
-                            Section::Sync => {
-                                crate::ui::sync::section(ui, &mut win.sync, settings, cloud, cmds)
-                            }
-                            Section::Ssh => {
-                                crate::ui::accounts::ssh_keys(ui, &mut win.accounts, settings, cmds)
-                            }
-                            Section::Shortcuts => crate::ui::shortcuts::section(ui, settings),
-                            Section::Commands => {
-                                crate::ui::custom_commands::settings_section(ui, settings, cmds)
-                            }
-                            Section::Safety => {
-                                crate::ui::safety_settings::section(ui, settings, cmds)
-                            }
-                            Section::About => about(ui, win, cmds),
                         });
                 });
             });
         });
     win.open = open;
 }
+
+/// Width of the section list (long pt-BR names fit on one line).
+const NAV_WIDTH: f32 = 190.0;
 
 fn heading(ui: &mut egui::Ui, text: &str) {
     ui.label(crate::theme::strong(text).size(16.0));

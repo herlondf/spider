@@ -79,10 +79,6 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Reset", "Reset"),
     ("Push", "Push"),
-    (
-        "This repository has no remotes. Add one first (right-click Remotes in the sidebar).",
-        "Este repositório não tem remotos. Adicione um primeiro (clique com o botão direito em Remotos na barra lateral).",
-    ),
     ("Branch", "Branch"),
     ("To remote", "Para o remoto"),
     (

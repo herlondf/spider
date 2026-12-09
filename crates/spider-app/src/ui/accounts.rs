@@ -640,6 +640,8 @@ pub fn setup_window(
         .open(&mut open)
         .default_width(560.0)
         .collapsible(false)
+        .pivot(egui::Align2::CENTER_CENTER)
+        .default_pos(ctx.content_rect().center())
         .show(ctx, |ui| {
             ui.label(t!("Spider creates or picks an SSH key and adds it to your account, so git can use SSH URLs without passwords."));
             ui.add_space(6.0);

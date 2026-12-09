@@ -67,11 +67,6 @@ pub static T: &[(&str, &str)] = &[
     ("Select all", "Selecionar tudo"),
     ("Select none", "Desmarcar tudo"),
     ("Push {} tags", "Fazer push de {} tags"),
-    ("Tracking branch of {}", "Branch acompanhada por {}"),
-    (
-        "There are no remote branches. Fetch first.",
-        "Não há branches remotas. Faça fetch antes.",
-    ),
     ("Track", "Acompanhar"),
     ("Pull from it now", "Fazer pull dela agora"),
     ("Fast-forward {} to it", "Fazer fast-forward de {} até ela"),

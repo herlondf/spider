@@ -2,8 +2,8 @@
 
 pub static T: &[(&str, &str)] = &[
     ("AI settings", "Configurações de IA"),
-    ("Account & Sync", "Conta e sincronização"),
-    ("Account & Sync…", "Conta e sincronização…"),
+    ("Sync (Google)", "Sincronização (Google)"),
+    ("Sync (Google)…", "Sincronização (Google)…"),
     (
         "Account tokens and AI keys are encrypted on this computer (Argon2id and XChaCha20-Poly1305) before they reach Google Drive.",
         "Tokens de contas e chaves de IA são criptografados neste computador (Argon2id e XChaCha20-Poly1305) antes de chegarem ao Google Drive.",
@@ -163,5 +163,5 @@ pub static T: &[(&str, &str)] = &[
         "nenhum cliente do Google configurado",
     ),
     ("sign in again", "entre de novo"),
-    ("↻ Account & Sync", "↻ Conta e sincronização"),
+    ("↻ Sync (Google)", "↻ Sincronização (Google)"),
 ];

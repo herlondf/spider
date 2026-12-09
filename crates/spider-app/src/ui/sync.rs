@@ -40,7 +40,7 @@ pub fn section(
     rt: &Runtime,
     cmds: &mut Commands,
 ) {
-    ui.label(theme::strong(t!("Account & Sync")).size(16.0));
+    ui.label(theme::strong(t!("Sync (Google)")).size(16.0));
     ui.add_space(6.0);
     ui.label(t!(
         "Sign in with Google to keep Spider's settings the same on every computer. They are kept in a hidden folder of your own Google Drive that only Spider can see; there is no Spider server."

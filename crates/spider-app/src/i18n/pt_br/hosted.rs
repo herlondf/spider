@@ -153,8 +153,8 @@ pub static T: &[(&str, &str)] = &[
         "Lembrar até fechar o Spider",
     ),
     (
-        "A git credential helper, when set up, saves it for next time.",
-        "Um credential helper do git, se configurado, guarda para a próxima vez.",
+        "A git credential manager, when set up, saves it for next time.",
+        "Um gerenciador de credenciais do git, se configurado, guarda para a próxima vez.",
     ),
     ("Trust SSH host", "Confiar no host SSH"),
     (

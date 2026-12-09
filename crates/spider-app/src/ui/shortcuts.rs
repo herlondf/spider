@@ -81,7 +81,11 @@ pub fn section(ui: &mut egui::Ui, settings: &mut Settings) {
                         if !others.is_empty() {
                             rich = rich.color(ui.visuals().warn_fg_color);
                         }
-                        let mut resp = ui.selectable_label(this, rich);
+                        // One width for every key, so the × and + line up.
+                        let mut resp = ui.add(
+                            egui::Button::selectable(this, rich)
+                                .min_size(egui::vec2(KEY_WIDTH, 0.0)),
+                        );
                         if !others.is_empty() {
                             let names: Vec<String> = others.iter().map(|o| o.label()).collect();
                             resp = resp.on_hover_text(t!("⚠ Also used by: {}", names.join(", ")));
@@ -117,7 +121,7 @@ pub fn section(ui: &mut egui::Ui, settings: &mut Settings) {
                 });
                 let custom = settings.keymap.contains_key(a.id());
                 if ui
-                    .add_enabled(custom, egui::Button::new(t!("Reset")).small())
+                    .add_enabled(custom, egui::Button::new(t!("Restore default")).small())
                     .on_hover_text(t!("Default: {}", default_text(a)))
                     .clicked()
                 {
@@ -161,3 +165,6 @@ fn default_text(a: Action) -> String {
         list.join(" / ")
     }
 }
+
+/// Width of a key in the list ("Ctrl+Shift+P" fits).
+const KEY_WIDTH: f32 = 118.0;

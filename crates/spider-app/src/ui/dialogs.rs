@@ -227,6 +227,19 @@ pub(crate) fn buttons(
     danger: bool,
     enter: bool,
 ) -> Option<bool> {
+    buttons_with(ui, ok, &t!("Cancel"), enabled, danger, enter)
+}
+
+/// [`buttons`] with another label for the dismiss button ("Close"…): the
+/// main action on the right, the dismiss button on its left.
+pub(crate) fn buttons_with(
+    ui: &mut egui::Ui,
+    ok: &str,
+    cancel: &str,
+    enabled: bool,
+    danger: bool,
+    enter: bool,
+) -> Option<bool> {
     ui.add_space(8.0);
     let mut result = None;
     ui.horizontal(|ui| {
@@ -239,7 +252,7 @@ pub(crate) fn buttons(
             if ok.clicked() || (enter && enabled) {
                 result = Some(true);
             }
-            if ui.add(crate::theme::secondary(t!("Cancel"))).clicked() {
+            if ui.add(crate::theme::secondary(cancel)).clicked() {
                 result = Some(false);
             }
         });

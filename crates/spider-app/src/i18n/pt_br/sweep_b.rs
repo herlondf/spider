@@ -1,0 +1,17 @@
+//! Strings of the UI review: dialogs, settings, wizard and palette.
+
+pub static T: &[(&str, &str)] = &[
+    (
+        "This repository has no remotes yet. Add the address of the repository on GitHub, GitLab or your server to fetch, pull and push.",
+        "Este repositório ainda não tem remotos. Adicione o endereço do repositório no GitHub, GitLab ou no seu servidor para fazer fetch, pull e push.",
+    ),
+    (
+        "The remotes have no branches here yet: fetch them first, then pick the one to track.",
+        "Os remotos ainda não têm branches aqui: faça fetch primeiro e depois escolha qual acompanhar.",
+    ),
+    (
+        "Remote branch tracked by {}",
+        "Branch remota acompanhada por {}",
+    ),
+    ("Restore default", "Restaurar padrão"),
+];

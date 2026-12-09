@@ -471,7 +471,8 @@ pub fn show(ctx: &egui::Context, tab: &mut RepoTab, cmds: &mut Commands) {
                 });
                 return;
             }
-            ui.horizontal(|ui| {
+            // Cancel | Start rebase, the main action on the right.
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
                 let can_start = result.is_ok() && !same && !busy;
                 if ui
                     .add_enabled(can_start, crate::theme::primary(t!("Start rebase")))

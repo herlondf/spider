@@ -116,10 +116,11 @@ pub fn show(ctx: &egui::Context, p: &mut Prompts, prefs: &mut ForgePrefs) {
                         t!("Remember until Spider closes"),
                     );
                     if cur.req.prompt.contains("://") {
-                        ui.weak(t!("A git credential helper, when set up, saves it for next time."));
+                        ui.weak(t!("A git credential manager, when set up, saves it for next time."));
                     }
                     ui.add_space(8.0);
-                    ui.horizontal(|ui| {
+                    // Cancel | OK, the main action on the right as in every dialog.
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
                         if ui.add(crate::theme::primary(t!("OK"))).clicked() || (enter && resp.lost_focus()) {
                             done = Some(Some(cur.answer.clone()));
                         }

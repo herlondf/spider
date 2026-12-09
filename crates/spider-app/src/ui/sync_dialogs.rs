@@ -13,7 +13,7 @@ use spider_core::{BranchInfo, BranchKind};
 use crate::command::{Command, Commands, Op};
 use crate::settings::{PullChoice, Settings};
 use crate::tab::RepoTab;
-use crate::ui::dialogs::{buttons, field, ref_name_warning};
+use crate::ui::dialogs::{buttons, buttons_with, field, ref_name_warning};
 use crate::ui::filter_combo::filter_combo;
 use crate::util::valid_ref_name;
 
@@ -359,11 +359,28 @@ fn running_note(ui: &mut egui::Ui, tab: &RepoTab, cmds: &mut Commands) {
     ui.add_space(4.0);
 }
 
-fn no_remotes(ui: &mut egui::Ui, enter: bool) -> bool {
+/// Without remotes there is nothing to sync with: offer to add one.
+fn no_remotes(ui: &mut egui::Ui, cmds: &mut Commands, enter: bool) -> bool {
     ui.label(t!(
-        "This repository has no remotes. Add one first (right-click Remotes in the sidebar)."
+        "This repository has no remotes yet. Add the address of the repository on GitHub, GitLab or your server to fetch, pull and push."
     ));
-    buttons(ui, &t!("OK"), true, false, enter).is_none()
+    add_remote_buttons(ui, cmds, enter)
+}
+
+/// "Add remote…" (opens that dialog) and "Close". Returns `false` to close.
+fn add_remote_buttons(ui: &mut egui::Ui, cmds: &mut Commands, enter: bool) -> bool {
+    match buttons_with(ui, &t!("Add remote…"), &t!("Close"), true, false, enter) {
+        Some(true) => {
+            cmds.push(Command::Dialog(crate::ui::dialogs::Dialog::AddRemote {
+                // The first remote is usually called origin.
+                name: "origin".into(),
+                url: String::new(),
+            }));
+            false
+        }
+        Some(false) => false,
+        None => true,
+    }
 }
 
 fn pull_mode(ui: &mut egui::Ui, settings: &mut Settings) {
@@ -411,7 +428,7 @@ fn fetch_ui(
 ) -> bool {
     ui.heading(t!("Fetch"));
     if tab.remotes.is_empty() {
-        return no_remotes(ui, enter);
+        return no_remotes(ui, cmds, enter);
     }
     running_note(ui, tab, cmds);
     let s = &mut settings.sync;
@@ -458,7 +475,7 @@ fn pull_ui(
 ) -> bool {
     ui.heading(t!("Pull"));
     if tab.remotes.is_empty() {
-        return no_remotes(ui, enter);
+        return no_remotes(ui, cmds, enter);
     }
     running_note(ui, tab, cmds);
     let current = tab.current_branch().cloned();
@@ -556,7 +573,7 @@ fn push_ui(
 ) -> bool {
     ui.heading(t!("Push"));
     if tab.remotes.is_empty() {
-        return no_remotes(ui, enter);
+        return no_remotes(ui, cmds, enter);
     }
     running_note(ui, tab, cmds);
     f.poll_submodules(ui, tab);
@@ -700,7 +717,7 @@ fn push_many_ui(
 ) -> bool {
     ui.heading(t!("Push {} branches", f.branches.len()));
     if tab.remotes.is_empty() {
-        return no_remotes(ui, enter);
+        return no_remotes(ui, cmds, enter);
     }
     running_note(ui, tab, cmds);
     ui.horizontal(|ui| {
@@ -748,7 +765,7 @@ fn push_tags_ui(
 ) -> bool {
     ui.heading(t!("Push tags"));
     if tab.remotes.is_empty() {
-        return no_remotes(ui, enter);
+        return no_remotes(ui, cmds, enter);
     }
     running_note(ui, tab, cmds);
     ui.horizontal(|ui| {
@@ -827,7 +844,7 @@ fn track_ui(
     cmds: &mut Commands,
     enter: bool,
 ) -> bool {
-    ui.heading(t!("Tracking branch of {}", f.branch));
+    ui.heading(t!("Remote branch tracked by {}", f.branch));
     running_note(ui, tab, cmds);
     let all: Vec<String> = tab
         .branches
@@ -836,8 +853,20 @@ fn track_ui(
         .map(|b| b.name.clone())
         .collect();
     if all.is_empty() {
-        ui.label(t!("There are no remote branches. Fetch first."));
-        return buttons(ui, &t!("OK"), true, false, enter).is_none();
+        if tab.remotes.is_empty() {
+            return no_remotes(ui, cmds, enter);
+        }
+        ui.label(t!(
+            "The remotes have no branches here yet: fetch them first, then pick the one to track."
+        ));
+        return match buttons_with(ui, &t!("Fetch"), &t!("Close"), true, false, enter) {
+            Some(true) => {
+                cmds.push(Command::Run(Op::Fetch { remote: None }));
+                false
+            }
+            Some(false) => false,
+            None => true,
+        };
     }
     ui.horizontal(|ui| {
         ui.label(t!("Track"));

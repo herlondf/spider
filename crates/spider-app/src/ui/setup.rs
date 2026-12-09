@@ -464,7 +464,7 @@ fn sync(
     } else if !settings.cloud.signed_in() {
         ui.add_space(theme::SPACE_M);
         ui.weak(t!(
-            "Not now? \"Skip\" goes on; File > Account & Sync… has it later."
+            "Not now? \"Skip\" goes on; File > Sync (Google)… has it later."
         ));
     }
 }

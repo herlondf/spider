@@ -5,7 +5,7 @@ pub static T: &[(&str, &str)] = &[
     ("Settings", "Configurações"),
     ("⚙ General", "⚙ Geral"),
     ("👤 Profiles", "👤 Perfis"),
-    ("☁ Accounts", "☁ Contas"),
+    ("☁ Git services", "☁ Serviços Git"),
     ("⌘ Shortcuts", "⌘ Atalhos"),
     ("📝 About", "📝 Sobre"),
     ("General", "Geral"),
