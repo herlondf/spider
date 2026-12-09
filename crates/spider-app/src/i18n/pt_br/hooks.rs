@@ -148,7 +148,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     // ----- Branch intents -----
     ("Intent", "Intenção"),
-    ("Branch intents", "Intenções dos branches"),
+    ("Branch intents", "Intenções das branches"),
     ("Intent of {}", "Intenção de {}"),
     ("Edit intent…", "Editar intenção…"),
     ("Write intent…", "Escrever intenção…"),
@@ -174,15 +174,15 @@ pub static T: &[(&str, &str)] = &[
     ("Fetch intents from {}", "Buscar intenções de {}"),
     (
         "Push branch intents to {}",
-        "Enviar intenções dos branches para {}",
+        "Enviar intenções das branches para {}",
     ),
     (
         "Fetch branch intents from {}",
-        "Buscar intenções dos branches de {}",
+        "Buscar intenções das branches de {}",
     ),
     (
         "Fetch branch intents with the automatic fetch",
-        "Buscar as intenções dos branches no fetch automático",
+        "Buscar as intenções das branches no fetch automático",
     ),
     (
         "Merges the plans other people pushed for their branches (git notes).",

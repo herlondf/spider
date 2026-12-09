@@ -96,7 +96,7 @@ impl Step {
             Step::Sync => t!("Sync"),
             Step::Identity => t!("Git identity"),
             Step::Ssh => t!("SSH keys"),
-            Step::Accounts => t!("Accounts"),
+            Step::Accounts => t!("Git services"),
             Step::Ai => t!("AI"),
             Step::Repos => t!("Repositories"),
             Step::Done => t!("Ready"),
@@ -207,6 +207,9 @@ pub fn show(
         let dir = spider_core::ssh::ssh_dir();
         w.ssh = Some(dir.is_some_and(|d| !spider_core::ssh::list_keys(&d).is_empty()));
     }
+    if w.gh.is_none() {
+        w.gh = Some(spider_core::forge::gh_cli_token("github.com").is_some());
+    }
     if settings.cloud.signed_in() && !w.signed_in_here && w.step() == Step::Sync {
         w.signed_in_here = true;
     }
@@ -252,22 +255,33 @@ fn steps_bar(ui: &mut egui::Ui, w: &mut Wizard, settings: &mut Settings) {
     ui.vertical(|ui| {
         ui.set_width(170.0);
         let total = Step::ALL.len();
+        ui.weak(t!("Step {} of {}", w.step + 1, total));
         ui.add(
             egui::ProgressBar::new((w.step + 1) as f32 / total as f32)
                 .desired_width(160.0)
-                .text(t!("Step {} of {}", w.step + 1, total)),
+                .desired_height(4.0),
         );
         ui.add_space(theme::SPACE_M);
+        let green = crate::util::added_color(ui);
         for (i, s) in Step::ALL.into_iter().enumerate() {
             let done = configured(s, w, settings);
-            let mark = if done { icons::CHECK } else { s.icon() };
-            let text = RichText::new(format!("{mark}  {}", s.title()));
-            let text = if i == w.step {
-                text.strong().color(theme::accent(ui))
+            let mut job = egui::text::LayoutJob::default();
+            let font = egui::TextStyle::Button.resolve(ui.style());
+            let color = if i == w.step {
+                theme::accent(ui)
             } else {
-                text
+                ui.visuals().text_color()
             };
-            if ui.selectable_label(i == w.step, text).clicked() {
+            let fmt = |color| egui::TextFormat::simple(font.clone(), color);
+            job.append(&format!("{}  {}", s.icon(), s.title()), 0.0, fmt(color));
+            if done {
+                // The step's icon stays; a green check says it is set up.
+                job.append(&format!("  {}", icons::CHECK), 0.0, fmt(green));
+            }
+            if ui
+                .add(egui::Button::selectable(i == w.step, job).min_size(egui::vec2(160.0, 0.0)))
+                .clicked()
+            {
                 w.go(settings, i);
             }
         }
@@ -338,39 +352,18 @@ fn page(
                     "With an SSH key, git talks to GitHub, GitLab and other servers without asking for passwords. Use a key you have or generate a new one."
                 ),
             );
+            w.accounts.embedded = true;
             accounts::ssh_keys(ui, &mut w.accounts, settings, cmds);
-            ui.add_space(theme::SPACE_M);
-            if ui
-                .button(t!("Add a key to my account…"))
-                .on_hover_text(t!(
-                    "Generates or picks a key and uploads it to GitHub, GitLab or Gitea"
-                ))
-                .clicked()
-            {
-                cmds.push(Command::Hosted(crate::hosted::HostedCmd::SshSetup));
-            }
         }
         Step::Accounts => {
             heading(
                 ui,
-                t!("Accounts"),
+                t!("Git services"),
                 t!(
                     "Sign in to GitHub, GitLab, Bitbucket, Azure DevOps or Gitea to see pull requests, issues and CI, and to clone your repositories."
                 ),
             );
-            let gh = *w
-                .gh
-                .get_or_insert_with(|| spider_core::forge::gh_cli_token("github.com").is_some());
-            if gh {
-                ui.label(
-                    RichText::new(icons::text(
-                        icons::CHECK,
-                        t!("The GitHub CLI is signed in: Spider uses that login for github.com."),
-                    ))
-                    .color(crate::util::added_color(ui)),
-                );
-                ui.add_space(theme::SPACE_M);
-            }
+            w.accounts.embedded = true;
             accounts::accounts(ui, &mut w.accounts, settings, cmds);
         }
         Step::Ai => {

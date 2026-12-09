@@ -416,11 +416,27 @@ pub(crate) fn fuzzy_score(text: &str, query: &str) -> Option<i32> {
     if let Some(pos) = text.find(query) {
         return Some(1000 - pos as i32);
     }
-    let mut chars = text.chars();
+    // Letters in order. Each one should follow the previous match or start
+    // a word ("far" → Fetch All Remotes); letters picked from the middle of
+    // words here and there ("stash" in "mostrar insights") are not a match.
+    let chars: Vec<char> = text.chars().collect();
+    let word_start = |i: usize| i == 0 || !chars[i - 1].is_alphanumeric();
+    let mut at = 0;
+    let mut prev: Option<usize> = None;
+    let mut scattered = 0;
     for q in query.chars() {
-        chars.find(|&c| c == q)?;
+        let next = prev.map(|p| p + 1).filter(|&n| chars.get(n) == Some(&q));
+        let i = next
+            .or_else(|| (at..chars.len()).find(|&i| chars[i] == q && word_start(i)))
+            .or_else(|| (at..chars.len()).find(|&i| chars[i] == q))?;
+        if next.is_none() && !word_start(i) {
+            scattered += 1;
+        }
+        prev = Some(i);
+        at = i + 1;
     }
-    Some(0)
+    let allowed = query.chars().count() / 4;
+    (scattered <= allowed).then_some(500 - 50 * scattered as i32)
 }
 
 fn entry_score(e: &Entry, q: &str) -> Option<i32> {
@@ -814,6 +830,10 @@ mod tests {
         assert!(fuzzy_score("Fetch all remotes", "far").is_some());
         assert!(fuzzy_score("Fetch all remotes", "xyz").is_none());
         assert!(fuzzy_score("Pull", "pu") > fuzzy_score("Push upstream", "pl"));
+        assert!(fuzzy_score("Mostrar insights do repositório", "stash").is_none());
+        assert!(fuzzy_score("Show repository insights", "stash").is_none());
+        assert!(fuzzy_score("Stash changes", "stch").is_some());
+        assert!(fuzzy_score("src/ui/palette.rs", "uipal").is_some());
     }
 
     #[test]

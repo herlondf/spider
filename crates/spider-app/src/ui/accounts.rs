@@ -33,6 +33,10 @@ pub struct State {
     search: String,
     ssh_urls: bool,
     pub ssh: SshState,
+    /// Shown inside the setup wizard, which has its own titles.
+    pub embedded: bool,
+    /// The GitHub CLI is signed in to github.com (looked up once).
+    gh: Option<bool>,
 }
 
 #[derive(Default)]
@@ -162,6 +166,32 @@ fn heading(ui: &mut egui::Ui, text: &str) {
     ui.add_space(6.0);
 }
 
+/// The GitHub CLI login, shown like a connected account.
+fn gh_row(ui: &mut egui::Ui) {
+    egui::Frame::new()
+        .inner_margin(egui::Margin::symmetric(8, 4))
+        .corner_radius(crate::theme::RADIUS)
+        .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
+        .show(ui, |ui| {
+            ui.set_width(184.0);
+            ui.label(crate::icons::text(
+                crate::icons::GITHUB_LOGO,
+                "GitHub · github.com",
+            ));
+            ui.label(
+                RichText::new(crate::icons::text(
+                    crate::icons::CHECK_CIRCLE,
+                    t!("Connected (GitHub CLI)"),
+                ))
+                .color(crate::util::added_color(ui)),
+            )
+            .on_hover_text(t!(
+                "The GitHub CLI is signed in: Spider uses that login for github.com."
+            ));
+        });
+    ui.add_space(4.0);
+}
+
 fn login(kind: ForgeKind, host: &str) -> Command {
     Command::Dialog(Dialog::Forge(forge_ui::login(kind, host)))
 }
@@ -169,8 +199,10 @@ fn login(kind: ForgeKind, host: &str) -> Command {
 // ----- Accounts -----
 
 pub fn accounts(ui: &mut egui::Ui, st: &mut State, settings: &mut Settings, cmds: &mut Commands) {
-    heading(ui, &t!("Accounts"));
-    ui.weak(t!("Used to list and create pull requests and issues, clone your repositories and add SSH keys."));
+    if !st.embedded {
+        heading(ui, &t!("Git services"));
+        ui.weak(t!("Used to list and create pull requests and issues, clone your repositories and add SSH keys."));
+    }
     ui.add_space(6.0);
     if let Some((i, p)) = st.check.take() {
         let mut slot = Some(p);
@@ -191,7 +223,18 @@ pub fn accounts(ui: &mut egui::Ui, st: &mut State, settings: &mut Settings, cmds
         // The list.
         ui.vertical(|ui| {
             ui.set_width(200.0);
-            if settings.accounts.is_empty() {
+            // A github.com login of the GitHub CLI counts as a connected account.
+            let gh = !settings
+                .accounts
+                .iter()
+                .any(|a| a.kind == ForgeKind::GitHub && a.host == "github.com")
+                && *st
+                    .gh
+                    .get_or_insert_with(|| forge::gh_cli_token("github.com").is_some());
+            if gh {
+                gh_row(ui);
+            }
+            if settings.accounts.is_empty() && !gh {
                 ui.weak(t!("No accounts yet."));
             }
             for (i, a) in settings.accounts.iter().enumerate() {
@@ -206,14 +249,19 @@ pub fn accounts(ui: &mut egui::Ui, st: &mut State, settings: &mut Settings, cmds
                     st.selected = i;
                 }
             }
+            ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if ui.button("✚").on_hover_text(t!("Add account…")).clicked() {
+                if ui
+                    .add(crate::icons::button(crate::icons::PLUS, t!("Add account…")))
+                    .clicked()
+                {
                     cmds.push(login(ForgeKind::GitHub, "github.com"));
                 }
-                if ui
-                    .add_enabled(!settings.accounts.is_empty(), egui::Button::new("−"))
-                    .on_hover_text(t!("Remove"))
-                    .clicked()
+                if !settings.accounts.is_empty()
+                    && ui
+                        .add(crate::icons::button(crate::icons::TRASH, t!("Remove")))
+                        .on_hover_text(t!("Removes the selected account from Spider"))
+                        .clicked()
                 {
                     remove = Some(st.selected);
                 }
@@ -223,7 +271,9 @@ pub fn accounts(ui: &mut egui::Ui, st: &mut State, settings: &mut Settings, cmds
         ui.vertical(|ui| {
             st.selected = st.selected.min(settings.accounts.len().saturating_sub(1));
             if settings.accounts.is_empty() {
-                ui.weak(t!("Add an account to see its details and repositories."));
+                ui.weak(t!(
+                    "Add an account of GitHub, GitLab, Bitbucket, Azure DevOps or Gitea to see its details and repositories."
+                ));
                 return;
             }
             ui.horizontal(|ui| {
@@ -440,7 +490,9 @@ fn upload(ctx: &egui::Context, a: &ForgeAccount, key: &SshKey) -> Pending<()> {
 }
 
 pub fn ssh_keys(ui: &mut egui::Ui, st: &mut State, settings: &mut Settings, cmds: &mut Commands) {
-    heading(ui, &t!("SSH keys"));
+    if !st.embedded {
+        heading(ui, &t!("SSH keys"));
+    }
     let s = &mut st.ssh;
     let ctx = ui.ctx().clone();
     if let Some((what, p)) = s.task.take() {

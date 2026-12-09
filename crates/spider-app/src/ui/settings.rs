@@ -209,7 +209,7 @@ pub fn show(
 }
 
 /// Width of the section list (long pt-BR names fit on one line).
-const NAV_WIDTH: f32 = 190.0;
+const NAV_WIDTH: f32 = 214.0;
 
 fn heading(ui: &mut egui::Ui, text: &str) {
     ui.label(crate::theme::strong(text).size(16.0));

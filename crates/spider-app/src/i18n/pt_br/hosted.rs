@@ -6,10 +6,6 @@ pub static T: &[(&str, &str)] = &[
     ("Add account", "Adicionar conta"),
     ("Add account…", "Adicionar conta…"),
     (
-        "Add an account to see its details and repositories.",
-        "Adicione uma conta para ver os detalhes e repositórios dela.",
-    ),
-    (
         "Used to list and create pull requests and issues, clone your repositories and add SSH keys.",
         "Usadas para listar e criar pull requests e issues, clonar seus repositórios e adicionar chaves SSH.",
     ),

@@ -6,17 +6,9 @@ pub static T: &[(&str, &str)] = &[
         "A few steps and you are ready. Every step can be skipped and changed later in Settings.",
         "Alguns passos e está tudo pronto. Qualquer passo pode ser pulado e mudado depois em Configurações.",
     ),
-    (
-        "Add a key to my account…",
-        "Adicionar uma chave à minha conta…",
-    ),
     ("Add projects folder…", "Adicionar pasta de projetos…"),
     ("Back", "Voltar"),
     ("Finish later", "Terminar depois"),
-    (
-        "Generates or picks a key and uploads it to GitHub, GitLab or Gitea",
-        "Gera ou escolhe uma chave e a envia ao GitHub, GitLab ou Gitea",
-    ),
     ("Git identity", "Identidade Git"),
     ("Go to the end", "Ir para o fim"),
     ("Good to know", "Bom saber"),

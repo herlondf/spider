@@ -61,7 +61,6 @@ pub static T: &[(&str, &str)] = &[
         "Informe um nome e um e-mail primeiro",
     ),
     ("Delete", "Excluir"),
-    ("Accounts", "Contas"),
     ("No accounts yet.", "Nenhuma conta ainda."),
     ("Remove", "Remover"),
     (

@@ -58,6 +58,10 @@ pub fn section(ui: &mut egui::Ui, settings: &mut Settings) {
 
     let map = Keymap::new(&settings.keymap);
     let mut change: Option<(Action, Vec<Combo>)> = None;
+    // Columns of fixed width: the name (cut when long), two keys, the
+    // restore button. The list fits the settings window.
+    let keys_w = 2.0 * (KEY_WIDTH + 30.0) + 24.0;
+    let label_w = (ui.available_width() - keys_w - RESTORE_WIDTH - 64.0).max(140.0);
     egui::Grid::new("settings-shortcuts")
         .num_columns(3)
         .striped(true)
@@ -70,8 +74,13 @@ pub fn section(ui: &mut egui::Ui, settings: &mut Settings) {
                 {
                     continue;
                 }
-                ui.label(label);
+                let row = egui::Layout::left_to_right(egui::Align::Center);
+                ui.allocate_ui_with_layout(egui::vec2(label_w, 20.0), row, |ui| {
+                    ui.set_width(label_w);
+                    ui.add(egui::Label::new(label).truncate());
+                });
                 ui.horizontal(|ui| {
+                    ui.set_min_width(keys_w);
                     let keys = map.keys(a);
                     for (i, c) in keys.iter().enumerate() {
                         let this = recording == Some((a, Some(i)));
@@ -167,4 +176,6 @@ fn default_text(a: Action) -> String {
 }
 
 /// Width of a key in the list ("Ctrl+Shift+P" fits).
-const KEY_WIDTH: f32 = 118.0;
+const KEY_WIDTH: f32 = 104.0;
+/// Room for "Restore default".
+const RESTORE_WIDTH: f32 = 120.0;

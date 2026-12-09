@@ -14,4 +14,14 @@ pub static T: &[(&str, &str)] = &[
         "Branch remota acompanhada por {}",
     ),
     ("Restore default", "Restaurar padrão"),
+    ("Git services", "Serviços Git"),
+    ("Connected (GitHub CLI)", "Conectada (GitHub CLI)"),
+    (
+        "Removes the selected account from Spider",
+        "Remove do Spider a conta selecionada",
+    ),
+    (
+        "Add an account of GitHub, GitLab, Bitbucket, Azure DevOps or Gitea to see its details and repositories.",
+        "Adicione uma conta do GitHub, GitLab, Bitbucket, Azure DevOps ou Gitea para ver os detalhes e os repositórios.",
+    ),
 ];

@@ -237,6 +237,7 @@ impl SpiderApp {
         egui::Window::new(t!("Notifications"))
             .id(egui::Id::unique("gh-notifications"))
             .open(&mut open)
+            .collapsible(false)
             .default_size([520.0, 420.0])
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
