@@ -118,6 +118,28 @@ fn main() -> eframe::Result {
     }
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     let paths: Vec<std::path::PathBuf> = args.iter().map(Into::into).collect();
+    match args.first().and_then(|a| a.to_str()) {
+        Some("--version" | "-V") => {
+            attach_console();
+            println!("spider {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        Some("--help" | "-h") => {
+            attach_console();
+            println!(
+                "Spider {} - a fast Git client\n\n\
+                 Usage:\n  \
+                 spider [REPOSITORY...]     open these repositories\n  \
+                 spider log -- FILE         open the history of a file\n  \
+                 spider --benchmark REPO    time loading a repository\n  \
+                 spider --version           print the version\n  \
+                 spider --help              print this help",
+                env!("CARGO_PKG_VERSION")
+            );
+            return Ok(());
+        }
+        _ => {}
+    }
     if paths
         .first()
         .is_some_and(|a| a.as_os_str() == "--benchmark")
