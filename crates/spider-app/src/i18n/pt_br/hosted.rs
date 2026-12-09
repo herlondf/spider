@@ -102,7 +102,13 @@ pub static T: &[(&str, &str)] = &[
     ("Optional", "Opcional"),
     ("Repeat", "Repetir"),
     ("The passphrases differ.", "As senhas são diferentes."),
-    ("Generate ED25519 key", "Gerar chave ED25519"),
+    ("Generate key", "Gerar chave"),
+    ("ED25519 (recommended)", "ED25519 (recomendado)"),
+    ("RSA 4096 (Azure DevOps)", "RSA 4096 (Azure DevOps)"),
+    (
+        "Azure DevOps only accepts RSA keys: choose RSA 4096 for it.",
+        "O Azure DevOps só aceita chave RSA: para ele, escolha RSA 4096.",
+    ),
     (
         "1. Select or generate a key.\n2. Copy its public key, or add it to an account directly.\n3. Use SSH URLs (git@…) for your remotes.",
         "1. Selecione ou gere uma chave.\n2. Copie a chave pública ou adicione-a direto a uma conta.\n3. Use URLs SSH (git@…) nos seus remotos.",

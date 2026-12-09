@@ -51,6 +51,7 @@ pub struct SshState {
 }
 
 pub struct GenerateForm {
+    pub kind: ssh::KeyType,
     pub path: String,
     pub comment: String,
     pub passphrase: String,
@@ -60,17 +61,10 @@ pub struct GenerateForm {
 
 impl GenerateForm {
     pub fn new() -> Self {
-        let dir = ssh::ssh_dir().unwrap_or_default();
-        // The first free id_ed25519[_N].
-        let path = (0..)
-            .map(|i| match i {
-                0 => dir.join("id_ed25519"),
-                n => dir.join(format!("id_ed25519_{n}")),
-            })
-            .find(|p| !p.exists())
-            .unwrap_or_else(|| dir.join("id_ed25519"));
+        let kind = ssh::KeyType::default();
         Self {
-            path: path.to_string_lossy().into_owned(),
+            kind,
+            path: free_path(kind),
             comment: computer_name(),
             passphrase: String::new(),
             confirm: String::new(),
@@ -84,12 +78,31 @@ impl GenerateForm {
             .num_columns(2)
             .spacing([8.0, 6.0])
             .show(ui, |ui| {
+                ui.label(t!("Type"));
+                ui.horizontal(|ui| {
+                    let before = self.kind;
+                    ui.radio_value(
+                        &mut self.kind,
+                        ssh::KeyType::Ed25519,
+                        t!("ED25519 (recommended)"),
+                    );
+                    ui.radio_value(
+                        &mut self.kind,
+                        ssh::KeyType::Rsa,
+                        t!("RSA 4096 (Azure DevOps)"),
+                    );
+                    // Follow the type in the file name while it is still a suggestion.
+                    if self.kind != before && self.path == free_path(before) {
+                        self.path = free_path(self.kind);
+                    }
+                });
+                ui.end_row();
                 ui.label(t!("Location"));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut self.path).desired_width(300.0));
                     if ui.button(t!("Browse…")).clicked()
                         && let Some(p) = rfd::FileDialog::new()
-                            .set_file_name("id_ed25519")
+                            .set_file_name(self.kind.file_stem())
                             .save_file()
                     {
                         self.path = p.to_string_lossy().into_owned();
@@ -115,6 +128,11 @@ impl GenerateForm {
                 );
                 ui.end_row();
             });
+        if self.kind == ssh::KeyType::Ed25519 {
+            ui.weak(t!(
+                "Azure DevOps only accepts RSA keys: choose RSA 4096 for it."
+            ));
+        }
         let mismatch = self.passphrase != self.confirm;
         if mismatch {
             ui.colored_label(ui.visuals().warn_fg_color, t!("The passphrases differ."));
@@ -124,13 +142,14 @@ impl GenerateForm {
         }
         let ready = !mismatch && !self.path.trim().is_empty();
         if ui
-            .add_enabled(ready, egui::Button::new(t!("Generate ED25519 key")))
+            .add_enabled(ready, egui::Button::new(t!("Generate key")))
             .clicked()
         {
             match ssh::generate(
                 std::path::Path::new(self.path.trim()),
                 &self.passphrase,
                 self.comment.trim(),
+                self.kind,
             ) {
                 Ok(k) => return Some(k),
                 Err(e) => self.error = Some(e.to_string()),
@@ -138,6 +157,21 @@ impl GenerateForm {
         }
         None
     }
+}
+
+/// The first free `~/.ssh/id_<type>[_N]`.
+fn free_path(kind: ssh::KeyType) -> String {
+    let dir = ssh::ssh_dir().unwrap_or_default();
+    let stem = kind.file_stem();
+    (0..)
+        .map(|i| match i {
+            0 => dir.join(stem),
+            n => dir.join(format!("{stem}_{n}")),
+        })
+        .find(|p| !p.exists())
+        .unwrap_or_else(|| dir.join(stem))
+        .to_string_lossy()
+        .into_owned()
 }
 
 fn computer_name() -> String {

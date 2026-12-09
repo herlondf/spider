@@ -344,5 +344,6 @@ fn settings_show_accounts_and_ssh_keys() {
     );
     h.get_by_label("Generate new key…").click();
     frames(&mut h);
-    h.get_by_label("Generate ED25519 key");
+    h.get_by_label("Generate key");
+    h.get_by_label("RSA 4096 (Azure DevOps)");
 }

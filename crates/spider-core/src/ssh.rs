@@ -112,8 +112,28 @@ pub fn list_keys(dir: &Path) -> Vec<SshKey> {
     keys
 }
 
-/// Creates an ED25519 key pair at `path` (and `path.pub`).
-pub fn generate(path: &Path, passphrase: &str, comment: &str) -> Result<SshKey> {
+/// Key algorithm for [`generate`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum KeyType {
+    /// The modern default; GitHub, GitLab, Bitbucket and Gitea accept it.
+    #[default]
+    Ed25519,
+    /// RSA 4096: the only kind Azure DevOps accepts.
+    Rsa,
+}
+
+impl KeyType {
+    /// Usual file name (`id_ed25519`, `id_rsa`).
+    pub fn file_stem(self) -> &'static str {
+        match self {
+            KeyType::Ed25519 => "id_ed25519",
+            KeyType::Rsa => "id_rsa",
+        }
+    }
+}
+
+/// Creates a key pair at `path` (and `path.pub`).
+pub fn generate(path: &Path, passphrase: &str, comment: &str, kind: KeyType) -> Result<SshKey> {
     if path.exists() {
         return Err(Error::Other(format!("{} already exists", path.display())));
     }
@@ -126,9 +146,11 @@ pub fn generate(path: &Path, passphrase: &str, comment: &str) -> Result<SshKey> 
         }
     }
     let mut cmd = tool("ssh-keygen");
-    cmd.args(["-q", "-t", "ed25519", "-f"])
-        .arg(path)
-        .args(["-N", passphrase, "-C", comment]);
+    match kind {
+        KeyType::Ed25519 => cmd.args(["-q", "-t", "ed25519", "-f"]),
+        KeyType::Rsa => cmd.args(["-q", "-t", "rsa", "-b", "4096", "-f"]),
+    };
+    cmd.arg(path).args(["-N", passphrase, "-C", comment]);
     output(cmd, "ssh-keygen")?;
     read_key(path)
 }
@@ -298,7 +320,7 @@ mod tests {
         }
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("keys").join("id_test");
-        let key = generate(&path, "secret phrase", "me@laptop").unwrap();
+        let key = generate(&path, "secret phrase", "me@laptop", KeyType::Ed25519).unwrap();
         assert_eq!(key.kind, "ssh-ed25519");
         assert_eq!(key.comment, "me@laptop");
         assert!(
@@ -306,8 +328,18 @@ mod tests {
             "{}",
             key.fingerprint
         );
-        assert!(generate(&path, "", "x").is_err(), "never overwrites");
-        generate(&dir.path().join("keys").join("id_other"), "", "").unwrap();
+        assert!(
+            generate(&path, "", "x", KeyType::Ed25519).is_err(),
+            "never overwrites"
+        );
+        let rsa = generate(
+            &dir.path().join("keys").join("id_other"),
+            "",
+            "",
+            KeyType::Rsa,
+        )
+        .unwrap();
+        assert_eq!(rsa.kind, "ssh-rsa", "Azure DevOps needs ssh-rsa");
         // A lone .pub without its private key is not listed.
         std::fs::write(dir.path().join("keys/lonely.pub"), &key.public_key).unwrap();
         let names: Vec<_> = list_keys(&dir.path().join("keys"))
