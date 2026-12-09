@@ -876,8 +876,10 @@ fn remotes(ui: &mut egui::Ui, tab: &RepoTab, st: &mut SidebarState, cmds: &mut C
     }
     children(ui, st, "sec:remotes", |ui, st| {
         if tab.remotes.is_empty() {
+            // The link on its own line: the sidebar is often narrow.
+            empty_note(ui, &t!("No remotes."));
             ui.horizontal(|ui| {
-                empty_note(ui, &t!("No remotes."));
+                ui.add_space(ui.spacing().button_padding.x);
                 if ui.link(t!("Add remote…")).clicked() {
                     cmds.push(Command::Dialog(Dialog::AddRemote {
                         name: String::new(),
