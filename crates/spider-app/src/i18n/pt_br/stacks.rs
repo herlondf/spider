@@ -122,7 +122,6 @@ pub static T: &[(&str, &str)] = &[
         "Branches baseadas umas nas outras: reempilhe, envie ou abra pull requests para todas de uma vez",
     ),
     ("Stack of {} on {}", "Pilha de {} sobre {}"),
-    ("Restack needed…", "Precisa reempilhar…"),
     (
         "A branch below has new commits",
         "Uma branch abaixo tem commits novos",

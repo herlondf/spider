@@ -588,12 +588,19 @@ fn stack_rows(
         Some(s.branches.len()),
         None,
     );
+    let mut tip = t!(
+        "Stack of {} on {}",
+        stack_ops::branches(s.branches.len()),
+        s.trunk
+    );
+    if s.needs_restack() {
+        tip.push('\n');
+        tip.push_str(&t!(
+            "⚠ marks branches not based on the latest commit of the one below: restack to fix."
+        ));
+    }
     h.resp
-        .on_hover_text(t!(
-            "Stack of {} on {}",
-            stack_ops::branches(s.branches.len()),
-            s.trunk
-        ))
+        .on_hover_text(tip)
         .context_menu(|ui| stack_menu(ui, tab, s, cmds));
     if !h.open {
         return;
@@ -603,7 +610,7 @@ fn stack_rows(
             let text = icons::tinted(
                 icons::ARROWS_CLOCKWISE,
                 ui.visuals().warn_fg_color,
-                t!("Restack needed…"),
+                t!("Restack…"),
             );
             let b = egui::Button::new(text).frame_when_inactive(false);
             if ui

@@ -84,7 +84,7 @@ pub static T: &[(&str, &str)] = &[
         "Veja githooks(5) para saber quando o git o roda.",
     ),
     ("Start from:", "Começar de:"),
-    ("git's sample", "exemplo do git"),
+    ("git's sample", "Exemplo do git"),
     (
         "Block commits on main and master",
         "Bloquear commits em main e master",
@@ -101,7 +101,7 @@ pub static T: &[(&str, &str)] = &[
     ("Reject conflict markers", "Recusar marcadores de conflito"),
     (
         "Add the issue number from the branch name",
-        "Adicionar o número da issue a partir do nome do branch",
+        "Adicionar o número da issue a partir do nome da branch",
     ),
     ("Empty shell script", "Script shell vazio"),
     ("Saved.", "Salvo."),
@@ -148,7 +148,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     // ----- Branch intents -----
     ("Intent", "Intenção"),
-    ("Branch intents", "Intenções dos branches"),
+    ("Branch intents", "Intenções das branches"),
     ("Intent of {}", "Intenção de {}"),
     ("Edit intent…", "Editar intenção…"),
     ("Write intent…", "Escrever intenção…"),
@@ -158,7 +158,7 @@ pub static T: &[(&str, &str)] = &[
     ("Remove intent", "Remover intenção"),
     (
         "Deletes the intent of this branch",
-        "Apaga a intenção deste branch",
+        "Apaga a intenção desta branch",
     ),
     ("Show or hide the plan", "Mostrar ou ocultar o plano"),
     ("plan of {}", "plano de {}"),
@@ -168,24 +168,24 @@ pub static T: &[(&str, &str)] = &[
     ("Preview", "Pré-visualização"),
     (
         "What this branch is for, with a checklist. Kept in git notes ({}), it follows the branch through new commits and rebases.",
-        "Para que serve este branch, com uma checklist. Guardada em git notes ({}), ela acompanha o branch em novos commits e rebases.",
+        "Para que serve esta branch, com uma checklist. Guardada em git notes ({}), ela acompanha a branch em novos commits e rebases.",
     ),
     ("Push intents to {}", "Enviar intenções para {}"),
     ("Fetch intents from {}", "Buscar intenções de {}"),
     (
         "Push branch intents to {}",
-        "Enviar intenções dos branches para {}",
+        "Enviar intenções das branches para {}",
     ),
     (
         "Fetch branch intents from {}",
-        "Buscar intenções dos branches de {}",
+        "Buscar intenções das branches de {}",
     ),
     (
         "Fetch branch intents with the automatic fetch",
-        "Buscar as intenções dos branches no fetch automático",
+        "Buscar as intenções das branches no fetch automático",
     ),
     (
         "Merges the plans other people pushed for their branches (git notes).",
-        "Junta os planos que outras pessoas enviaram para os branches delas (git notes).",
+        "Junta os planos que outras pessoas enviaram para as branches delas (git notes).",
     ),
 ];

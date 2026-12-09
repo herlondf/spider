@@ -113,7 +113,7 @@ pub static T: &[(&str, &str)] = &[
         "Incluir arquivos novos (não rastreados)",
     ),
     ("Only staged changes", "Somente alterações preparadas"),
-    ("Stash", "Stash"),
+    ("Stash", "Fazer stash"),
     ("Add remote", "Adicionar remoto"),
     ("Clone repository", "Clonar repositório"),
     ("Repository URL", "URL do repositório"),

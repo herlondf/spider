@@ -71,7 +71,7 @@ pub static T: &[(&str, &str)] = &[
     ("Branches and merges", "Branches e merges"),
     (
         "Spaces in new branch names",
-        "Espaços em nomes de novos branches",
+        "Espaços em nomes de novas branches",
     ),
     ("Keep (git refuses them)", "Manter (o git os recusa)"),
     ("Replace with -", "Substituir por -"),

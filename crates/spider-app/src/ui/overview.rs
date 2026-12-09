@@ -273,16 +273,29 @@ fn facts(ui: &mut egui::Ui, tab: &RepoTab, cmds: &mut Commands) {
     ui.add_space(12.0);
     ui.strong(t!("Working copy"));
     let n = tab.status.total();
-    ui.label(if n == 0 {
-        t!("No local changes.")
-    } else {
-        t!("{} changed files", n)
+    ui.label(match n {
+        0 => t!("No local changes."),
+        1 => t!("1 changed file"),
+        _ => t!("{} changed files", n),
     });
-    if !tab.worktrees.is_empty() {
-        ui.label(t!("{} worktrees", tab.worktrees.len()));
+    // The main folder is not an extra worktree.
+    match tab.worktrees.iter().filter(|w| !w.is_main).count() {
+        0 => {}
+        1 => {
+            ui.label(t!("1 extra worktree"));
+        }
+        k => {
+            ui.label(t!("{} extra worktrees", k));
+        }
     }
-    if !tab.submodules.is_empty() {
-        ui.label(t!("{} submodules", tab.submodules.len()));
+    match tab.submodules.len() {
+        0 => {}
+        1 => {
+            ui.label(t!("1 submodule"));
+        }
+        k => {
+            ui.label(t!("{} submodules", k));
+        }
     }
 }
 

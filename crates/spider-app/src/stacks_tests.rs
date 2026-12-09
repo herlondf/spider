@@ -80,7 +80,7 @@ fn sidebar_shows_the_stack_and_restack_can_be_undone() {
     let mut h = harness(p);
     frames(&mut h);
     assert!(h.query_by_label_contains("Stacks").is_some());
-    h.get_by_label_contains("Restack needed").click();
+    h.get_by_label_contains("Restack…").click();
     frames(&mut h);
     assert!(
         h.query_by_label_contains("rebased onto the branch below")

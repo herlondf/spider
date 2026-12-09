@@ -154,7 +154,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     (
         "A git credential helper, when set up, saves it for next time.",
-        "Um credential helper do git, se configurado, guarda para a próxima vez.",
+        "Um gerenciador de credenciais do git, se configurado, guarda para a próxima vez.",
     ),
     ("Trust SSH host", "Confiar no host SSH"),
     (
@@ -228,7 +228,7 @@ pub static T: &[(&str, &str)] = &[
     ("AI code review…", "Revisão de código por IA…"),
     (
         "Ask the AI tool from Settings > AI to review the changes of this branch",
-        "Pede à ferramenta de IA de Configurações > IA que revise as mudanças deste branch",
+        "Pede à ferramenta de IA de Configurações > IA que revise as mudanças desta branch",
     ),
     ("AI review", "Revisão por IA"),
     (

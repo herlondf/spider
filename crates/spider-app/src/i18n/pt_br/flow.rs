@@ -58,7 +58,7 @@ pub static T: &[(&str, &str)] = &[
     ("There is no commit yet.", "Ainda não há nenhum commit."),
     (
         "The commit is not on the current branch.",
-        "O commit não está no branch atual.",
+        "O commit não está na branch atual.",
     ),
     (
         "The commits are not on one line of history.",
@@ -87,7 +87,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     (
         "Merge a branch that shares no commit with this one",
-        "Fazer merge de um branch que não tem nenhum commit em comum com este",
+        "Fazer merge de uma branch que não tem nenhum commit em comum com esta",
     ),
     ("Rebase {}", "Fazer rebase de {}"),
     ("Onto", "Sobre"),
@@ -101,7 +101,7 @@ pub static T: &[(&str, &str)] = &[
     ),
     (
         "Move other branches that point at the rebased commits along with them",
-        "Move junto os outros branches que apontam para os commits do rebase",
+        "Move junto as outras branches que apontam para os commits do rebase",
     ),
     ("Dependent branches: {}", "Branches dependentes: {}"),
     ("Cherry-pick onto {}", "Cherry-pick sobre {}"),
@@ -231,12 +231,12 @@ pub static T: &[(&str, &str)] = &[
     ),
     (
         "Only commits of the current branch can be squashed",
-        "Só commits do branch atual podem ser juntados",
+        "Só commits da branch atual podem ser juntados",
     ),
     ("Drop {} commits…", "Descartar {} commits…"),
     (
         "Only commits of the current branch can be dropped",
-        "Só commits do branch atual podem ser descartados",
+        "Só commits da branch atual podem ser descartados",
     ),
     ("Clear selection", "Limpar seleção"),
     (
@@ -270,11 +270,11 @@ pub static T: &[(&str, &str)] = &[
     ),
     (
         "Back up the current state in a branch first",
-        "Guardar antes o estado atual num branch de backup",
+        "Guardar antes o estado atual numa branch de backup",
     ),
     (
         "Creates a backup/… branch at the current commit, to get back to it later",
-        "Cria um branch backup/… no commit atual, para poder voltar a ele depois",
+        "Cria uma branch backup/… no commit atual, para poder voltar a ele depois",
     ),
     (
         "Update dependent branches: {}",

@@ -346,9 +346,27 @@ fn point_row(
                         let title = ui.horizontal(|ui| {
                             let click = egui::Sense::click();
                             let title = theme::strong(&p.meta.label).color(v.strong_text_color());
-                            let a = ui.add(egui::Label::new(title).truncate().sense(click));
                             let weak = v.weak_text_color();
-                            let time = RichText::new(clock(p.meta.time)).size(11.5).color(weak);
+                            // Room for the time and the caret: a long title
+                            // is cut instead of pushing them under the buttons.
+                            let when = clock(p.meta.time);
+                            let reserve = ui
+                                .painter()
+                                .layout_no_wrap(
+                                    when.clone(),
+                                    egui::FontId::proportional(11.5),
+                                    weak,
+                                )
+                                .size()
+                                .x
+                                + 32.0;
+                            let width = (ui.available_width() - reserve).max(40.0);
+                            let a = ui
+                                .allocate_ui(egui::vec2(width, theme::row_height()), |ui| {
+                                    ui.add(egui::Label::new(title).truncate().sense(click))
+                                })
+                                .inner;
+                            let time = RichText::new(when).size(11.5).color(weak);
                             let b = ui.add(egui::Label::new(time).sense(click));
                             let more = RichText::new(caret).size(11.0).color(weak);
                             let c = ui.add(egui::Label::new(more).sense(click));

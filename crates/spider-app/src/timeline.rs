@@ -150,6 +150,16 @@ fn needs_point(op: &Op) -> Option<Vec<String>> {
         }) => Vec::new(),
         Op::Cleanup(c) if c.rewrites() => Vec::new(),
         Op::SecretCheck(c) => return needs_point(&c.op),
+        // A read-only git command from the assistant (log, show…) changes
+        // nothing: no restore point, so no Undo offered after it.
+        Op::Ai(crate::ai::AiOp::Git { args, .. })
+            if !matches!(
+                spider_core::agent::classify::classify(args),
+                spider_core::agent::classify::Access::Write { .. }
+            ) =>
+        {
+            return None;
+        }
         // Split into commits resets the index.
         Op::Ai(_) => Vec::new(),
         // A hook run by hand may rewrite files (formatters, generators).

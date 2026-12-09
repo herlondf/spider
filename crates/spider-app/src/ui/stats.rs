@@ -95,7 +95,9 @@ pub fn window(ctx: &egui::Context, tab: &mut RepoTab) {
     let mut open = true;
     egui::Window::new(t!("Statistics of {}", name))
         .open(&mut open)
-        .default_size([760.0, 640.0])
+        .default_size([760.0, 680.0])
+        .pivot(egui::Align2::CENTER_CENTER)
+        .default_pos(ctx.content_rect().center())
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
                 egui::ComboBox::from_id_salt("stats-period")
@@ -171,7 +173,7 @@ fn show_stats(ui: &mut egui::Ui, s: &Stats) {
                 ui.painter().rect_filled(
                     Rect::from_min_size(rect.min, vec2(w.max(1.0), rect.height())),
                     2.0,
-                    lane_color(0),
+                    crate::theme::accent(ui),
                 );
                 ui.end_row();
             }
@@ -181,7 +183,7 @@ fn show_stats(ui: &mut egui::Ui, s: &Stats) {
     }
     ui.add_space(12.0);
     ui.label(t!("Changed lines per top-level folder"));
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 260.0), Sense::hover());
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 200.0), Sense::hover());
     let shown: Vec<&(String, usize)> = s.folders.iter().take(40).collect();
     let values: Vec<f32> = shown.iter().map(|(_, n)| *n as f32).collect();
     let painter = ui.painter_at(rect);
@@ -208,6 +210,8 @@ fn show_stats(ui: &mut egui::Ui, s: &Stats) {
                 .on_hover_text(t!("{}: {} changed lines", name, n));
         }
     }
+    // Room under the treemap, so its bottom edge is never cut by the window.
+    ui.add_space(crate::theme::SPACE_M);
 }
 
 /// A small bar chart, one bar per value, with a label under each.
@@ -225,7 +229,7 @@ fn bars(ui: &mut egui::Ui, values: &[usize], label: impl Fn(usize) -> String) {
             pos2(x + slot * 0.15, rect.top() + chart_h - h),
             pos2(x + slot * 0.85, rect.top() + chart_h),
         );
-        painter.rect_filled(bar, 2.0, lane_color(0));
+        painter.rect_filled(bar, 2.0, crate::theme::accent(ui));
         painter.text(
             pos2(x + slot / 2.0, rect.bottom()),
             Align2::CENTER_BOTTOM,

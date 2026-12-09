@@ -234,14 +234,28 @@ pub fn show_dialog(
                 "Settings are stored in the repository's git config, compatible with git-flow AVH."
             ));
             ui.add_space(4.0);
-            let first = field(ui, &t!("Production branch"), &mut cfg.master, "main");
-            if ui.memory(|m| m.focused().is_none()) {
-                first.request_focus();
-            }
-            field(ui, &t!("Development branch"), &mut cfg.develop, "develop");
+            // Branches and prefixes in one grid: one label column, one
+            // field width.
             egui::Grid::new("gitflow-prefixes")
                 .num_columns(2)
                 .show(ui, |ui| {
+                    ui.label(t!("Production branch"));
+                    let first = ui.add(
+                        egui::TextEdit::singleline(&mut cfg.master)
+                            .hint_text("main")
+                            .desired_width(200.0),
+                    );
+                    if ui.memory(|m| m.focused().is_none()) {
+                        first.request_focus();
+                    }
+                    ui.end_row();
+                    ui.label(t!("Development branch"));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut cfg.develop)
+                            .hint_text("develop")
+                            .desired_width(200.0),
+                    );
+                    ui.end_row();
                     for (label, value) in [
                         (t!("Feature prefix"), &mut cfg.feature),
                         (t!("Release prefix"), &mut cfg.release),

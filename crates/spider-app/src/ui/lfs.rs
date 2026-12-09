@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 use eframe::egui::{self, RichText};
 use spider_core::cli::Git;
@@ -14,24 +14,35 @@ use crate::repo_parts::PartOp;
 use crate::tab::RepoTab;
 use crate::ui::dialogs::Dialog;
 
-static AVAILABLE: OnceLock<bool> = OnceLock::new();
+static AVAILABLE: Mutex<Option<bool>> = Mutex::new(None);
 static CHECKING: AtomicBool = AtomicBool::new(false);
 
 /// Whether `git lfs` is installed: checked once, in the background.
 /// `None` until the check finishes.
 pub fn available(ctx: &egui::Context) -> Option<bool> {
-    if let Some(a) = AVAILABLE.get() {
-        return Some(*a);
+    if let Some(a) = *AVAILABLE.lock().unwrap_or_else(|e| e.into_inner()) {
+        return Some(a);
     }
     if !CHECKING.swap(true, Ordering::SeqCst) {
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let _ = AVAILABLE.set(lfs::available(&Git::new(std::env::temp_dir())));
+            let found = lfs::available(&Git::new(std::env::temp_dir()));
+            *AVAILABLE.lock().unwrap_or_else(|e| e.into_inner()) = Some(found);
+            CHECKING.store(false, Ordering::SeqCst);
             ctx.request_repaint();
         });
     }
     None
 }
+
+/// Forgets the result, so the next [`available`] checks again (after the
+/// user installs Git LFS).
+fn check_again() {
+    *AVAILABLE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+/// Where Git LFS is downloaded.
+const INSTALL_PAGE: &str = "https://git-lfs.com";
 
 fn part(op: PartOp) -> Command {
     Command::Run(Op::Part(op))
@@ -211,7 +222,35 @@ pub fn show_dialog(
     if available(ui.ctx()) == Some(false) {
         ui.heading("Git LFS");
         ui.label(t!("Git LFS is not installed"));
-        return !ui.button(t!("Close")).clicked();
+        ui.weak(t!(
+            "Install it from git-lfs.com (or your package manager), then check again."
+        ));
+        ui.add_space(crate::theme::SPACE_S);
+        let mut keep = true;
+        ui.horizontal(|ui| {
+            if ui.button(t!("Close")).clicked() {
+                keep = false;
+            }
+            if ui
+                .button(crate::icons::text(
+                    crate::icons::ARROWS_CLOCKWISE,
+                    t!("Check again"),
+                ))
+                .clicked()
+            {
+                check_again();
+            }
+            if ui
+                .add(crate::theme::primary(crate::icons::text(
+                    crate::icons::ARROW_SQUARE_OUT,
+                    t!("How to install"),
+                )))
+                .clicked()
+            {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(INSTALL_PAGE));
+            }
+        });
+        return keep;
     }
     match d {
         LfsDialog::Track {

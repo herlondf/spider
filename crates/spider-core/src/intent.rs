@@ -182,6 +182,10 @@ pub fn checklist(text: &str) -> (usize, usize) {
                     .flatten()
             });
         let Some(rest) = rest else { continue };
+        // An empty item (the template's "- [ ] ") is not a task yet.
+        if rest.get(3..).is_none_or(|t| t.trim().is_empty()) {
+            continue;
+        }
         if rest.starts_with("[ ]") {
             total += 1;
         } else if rest.starts_with("[x]") || rest.starts_with("[X]") {
@@ -225,8 +229,26 @@ pub fn toggle(text: &str, n: usize) -> String {
     s
 }
 
-/// What a new intent starts with.
-pub const TEMPLATE: &str = "## Goal\n\n\n\n## Plan\n\n- [ ] \n\n## Out of scope\n\n";
+/// What a new intent starts with, with the section titles in the UI's
+/// language.
+pub fn template(goal: &str, plan: &str, out_of_scope: &str) -> String {
+    format!("## {goal}\n\n\n\n## {plan}\n\n- [ ] \n\n## {out_of_scope}\n\n")
+}
+
+/// `text` without checklist items that have no text yet (for previews).
+pub fn without_empty_items(text: &str) -> String {
+    let mut out: Vec<&str> = text
+        .lines()
+        .filter(|l| {
+            let t = l.trim();
+            !matches!(t, "- [ ]" | "* [ ]" | "+ [ ]" | "- [x]" | "- [X]")
+        })
+        .collect();
+    if text.ends_with('\n') {
+        out.push("");
+    }
+    out.join("\n")
+}
 
 #[cfg(test)]
 mod tests {
@@ -314,8 +336,9 @@ mod tests {
 
     #[test]
     fn checklist_title_and_toggle() {
-        let text = "# Title here\n- [ ] one\n* [x] two\n1. [X] three\n- plain\n";
+        let text = "# Title here\n- [ ] one\n* [x] two\n1. [X] three\n- plain\n- [ ] \n";
         assert_eq!(checklist(text), (2, 3));
+        assert!(!without_empty_items(text).contains("- [ ] \n"));
         assert_eq!(title(text), "Title here");
         assert_eq!(title("\n first line\nsecond"), "first line");
         let t = toggle(text, 0);

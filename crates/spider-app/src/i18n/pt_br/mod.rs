@@ -32,6 +32,7 @@ mod setup;
 mod sidebar;
 mod stacks;
 mod structural;
+mod sweep_c;
 mod sync;
 mod terminal;
 mod toolbar;
@@ -70,6 +71,7 @@ pub static TABLES: &[&[(&str, &str)]] = &[
     setup::T,
     sidebar::T,
     stacks::T,
+    sweep_c::T,
     sync::T,
     terminal::T,
     toolbar::T,

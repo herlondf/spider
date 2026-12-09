@@ -198,6 +198,8 @@ pub fn window(ctx: &egui::Context, tab: &mut RepoTab, cmds: &mut Commands) {
         .id(egui::Id::unique("hooks-window"))
         .open(&mut open)
         .default_size([900.0, 620.0])
+        .pivot(egui::Align2::CENTER_CENTER)
+        .default_pos(ctx.content_rect().center())
         .show(ctx, |ui| {
             reload_now = body(ui, &mut tab.hooks, busy, cmds);
         });
@@ -275,7 +277,7 @@ fn body(ui: &mut egui::Ui, w: &mut HooksWindow, busy: bool, cmds: &mut Commands)
                     let dot = RichText::new(state_icon(h.state)).color(state_color(ui, h.state));
                     let resp = ui
                         .horizontal(|ui| {
-                            ui.label(dot);
+                            ui.label(dot).on_hover_text(state_text(h.state));
                             ui.selectable_label(on, &h.name)
                         })
                         .inner
@@ -286,6 +288,23 @@ fn body(ui: &mut egui::Ui, w: &mut HooksWindow, busy: bool, cmds: &mut Commands)
                 }
                 ui.add_space(6.0);
                 ui.checkbox(&mut w.show_all, t!("Show all hooks"));
+                ui.add_space(6.0);
+                // What the icons mean.
+                for s in [
+                    HookState::Active,
+                    HookState::Disabled,
+                    HookState::SampleOnly,
+                    HookState::Missing,
+                ] {
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            RichText::new(state_icon(s))
+                                .color(state_color(ui, s))
+                                .small(),
+                        );
+                        ui.label(RichText::new(state_text(s)).small().weak());
+                    });
+                }
             });
         });
     if let Some(n) = pick {
