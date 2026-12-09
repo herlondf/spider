@@ -769,16 +769,9 @@ fn toolbar(
                         s.clear();
                     }
                 } else if line_staging && mode != DiffMode::ReadOnly {
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(t!(
-                                "Click lines to select them, Shift+click for a range."
-                            ))
-                            .weak()
-                            .small(),
-                        )
-                        .truncate(),
-                    );
+                    // An icon with the hint: a sentence would be cut short here.
+                    ui.label(egui::RichText::new(icons::CURSOR_CLICK).weak())
+                        .on_hover_text(t!("Click lines to select them, Shift+click for a range."));
                 }
             });
         },
@@ -1558,35 +1551,50 @@ fn hunk_row(
     ui.painter()
         .rect_filled(rect, 0.0, ui.visuals().faint_bg_color);
     let visible = ui.clip_rect();
-    ui.painter().text(
-        pos2(visible.left().max(rect.left()) + 6.0, rect.center().y),
-        Align2::LEFT_CENTER,
-        &file.hunks[h].header,
-        p.num_font.clone(),
-        p.weak,
-    );
-    // Buttons stay visible on the right edge of the viewport.
+    let left = visible.left().max(rect.left());
+    // Buttons stay visible on the right edge of the viewport; narrow views
+    // get icons (the text is in the tooltip).
     let right = visible.right().min(rect.right());
+    let narrow = right - left < 420.0;
     let area = Rect::from_x_y_ranges((right - 240.0)..=right - 6.0, rect.y_range());
-    ui.scope_builder(
+    let buttons = ui.scope_builder(
         UiBuilder::new()
             .max_rect(area)
             .layout(Layout::right_to_left(Align::Center)),
         |ui| {
-            let mut btn = |ui: &mut egui::Ui, label: String, a: Action| {
-                if ui.small_button(label).clicked() {
+            let mut btn = |ui: &mut egui::Ui, icon: &str, label: String, a: Action| {
+                let text = if narrow {
+                    egui::RichText::new(icon)
+                } else {
+                    egui::RichText::new(label.clone())
+                };
+                if ui.small_button(text).on_hover_text(label).clicked() {
                     action = Some(DiffAction::Hunk(a, h));
                 }
             };
             match mode {
                 DiffMode::Unstaged => {
-                    btn(ui, t!("Discard hunk"), Action::Discard);
-                    btn(ui, t!("Stage hunk"), Action::Stage);
+                    btn(ui, icons::TRASH, t!("Discard hunk"), Action::Discard);
+                    btn(ui, icons::ARROW_DOWN, t!("Stage hunk"), Action::Stage);
                 }
-                DiffMode::Staged => btn(ui, t!("Unstage hunk"), Action::Unstage),
+                DiffMode::Staged => btn(ui, icons::ARROW_UP, t!("Unstage hunk"), Action::Unstage),
                 DiffMode::ReadOnly => {}
             }
         },
+    );
+    // The header stops before the buttons instead of running under them.
+    let end = if mode == DiffMode::ReadOnly {
+        right
+    } else {
+        buttons.response.rect.left() - 8.0
+    };
+    let clip = Rect::from_x_y_ranges(left..=end.max(left), rect.y_range());
+    ui.painter().with_clip_rect(clip).text(
+        pos2(left + 6.0, rect.center().y),
+        Align2::LEFT_CENTER,
+        &file.hunks[h].header,
+        p.num_font.clone(),
+        p.weak,
     );
     action
 }

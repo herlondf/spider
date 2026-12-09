@@ -256,10 +256,9 @@ pub(crate) fn slider(
     {
         out.picked = Some(nearest(p.x));
     }
-    let hovered = resp.hover_pos().and_then(|p| {
-        let i = nearest(p.x);
-        ((x_of(n - 1 - i) - p.x).abs() < 10.0 || resp.dragged()).then_some(i)
-    });
+    // Anywhere on the track names the nearest commit (thinned-out ticks
+    // included), so every tick can be told apart.
+    let hovered = resp.hover_pos().map(|p| nearest(p.x));
     let handle = out.dragging.or(current);
     let accent = crate::theme::accent(ui);
     // The track, filled up to the handle.

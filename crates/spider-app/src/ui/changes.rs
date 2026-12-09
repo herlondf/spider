@@ -42,6 +42,8 @@ pub struct ChangesUi {
     typing: bool,
     /// Open or close every folder of the tree view this frame.
     tree_open: Option<bool>,
+    /// Folded folders of the tree view: (staged list, folder path).
+    folded: BTreeSet<(bool, String)>,
 }
 
 /// Files dragged from one list to the other.
@@ -292,11 +294,27 @@ fn lists(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings, cmds: &m
         return;
     }
 
-    // A folded staged list gives its room to the unstaged one.
+    // The room is shared by the number of rows, but each list keeps at
+    // least a few rows; a folded staged list gives all of its room.
+    let room = (ui.available_height() - 72.0).max(0.0);
     let half = if settings.commit.staged_collapsed {
-        (ui.available_height() - 40.0).max(80.0)
+        (room + 30.0).max(80.0)
     } else {
-        (ui.available_height() / 2.0 - 30.0).max(80.0)
+        // The smaller list is shown whole when it fits in half the room.
+        let tree = mode == ListMode::Tree;
+        let row = theme::row_height() + 1.0;
+        let need_u = shown_rows(&unstaged, tree) as f32 * row + 6.0;
+        let need_s = shown_rows(&staged, tree) as f32 * row + 6.0;
+        let half = if need_u + need_s <= room || need_u <= room / 2.0 {
+            need_u
+        } else if need_s <= room / 2.0 {
+            room - need_s
+        } else {
+            room / 2.0
+        };
+        // Neither list is ever squeezed out: each keeps a row or two.
+        let min = (row * 2.0).min(room / 2.0);
+        half.clamp(min, (room - min).max(min))
     };
     let can_unstaged = !busy && !tab.status.unstaged.is_empty();
     let mut folded = settings.commit.unstaged_collapsed;
@@ -352,6 +370,20 @@ fn lists(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings, cmds: &m
     tab.changes.ui.tree_open = None;
 }
 
+/// Rows a list takes: its files, plus its folders in the tree view (at
+/// least one, for the empty-list note).
+fn shown_rows(files: &[&FileChange], tree: bool) -> usize {
+    let mut n = files.len().max(1);
+    if tree {
+        let dirs: BTreeSet<&str> = files
+            .iter()
+            .filter_map(|f| f.path.rsplit_once('/').map(|(d, _)| d))
+            .collect();
+        n += dirs.len();
+    }
+    n
+}
+
 fn unstaged_list(
     ui: &mut egui::Ui,
     tab: &mut RepoTab,
@@ -365,6 +397,8 @@ fn unstaged_list(
     let out = egui::ScrollArea::vertical()
         .id_salt("unstaged")
         .max_height(half)
+        // Low windows: the staged list keeps its share.
+        .min_scrolled_height(half.min(64.0))
         .auto_shrink([false, true])
         .show(ui, |ui| {
             file_list(
@@ -435,6 +469,7 @@ fn staged_section(
     let out = egui::ScrollArea::vertical()
         .id_salt("staged")
         .auto_shrink([false, false])
+        .min_scrolled_height(theme::row_height())
         .show(ui, |ui| {
             file_list(
                 ui,
@@ -464,33 +499,37 @@ fn staged_section(
 fn toolbar(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings) {
     ui.horizontal(|ui| {
         let prefs = &mut settings.commit;
-        ui.menu_button("⚙", |ui| {
-            ui.label(t!("Show files as"));
-            for (mode, label) in [
-                (ListMode::Flat, t!("Flat list")),
-                (ListMode::Tree, t!("Tree")),
-                (ListMode::Combined, t!("Single list")),
-            ] {
-                if ui.radio(prefs.list_mode == mode, label).clicked() {
-                    prefs.list_mode = mode;
+        // A frameless icon like its neighbours.
+        let gear = egui::Button::new(egui::RichText::new(crate::icons::SETTINGS).size(14.0))
+            .frame_when_inactive(false);
+        egui::containers::menu::MenuButton::from_button(gear)
+            .ui(ui, |ui| {
+                ui.label(t!("Show files as"));
+                for (mode, label) in [
+                    (ListMode::Flat, t!("Flat list")),
+                    (ListMode::Tree, t!("Tree")),
+                    (ListMode::Combined, t!("Single list")),
+                ] {
+                    if ui.radio(prefs.list_mode == mode, label).clicked() {
+                        prefs.list_mode = mode;
+                    }
                 }
-            }
-            ui.separator();
-            ui.checkbox(&mut prefs.hide_untracked, t!("Hide untracked files"));
-            if ui
-                .checkbox(&mut prefs.show_ignored, t!("Show ignored files"))
-                .changed()
-            {
-                tab.changes.ui.ignored_at = None;
-            }
-            ui.separator();
-            if ui.button(t!("Add .gitignore template…")).clicked() {
-                tab.changes.ui.tool = Some(Tool::templates());
-                ui.close();
-            }
-        })
-        .response
-        .on_hover_text(t!("List options"));
+                ui.separator();
+                ui.checkbox(&mut prefs.hide_untracked, t!("Hide untracked files"));
+                if ui
+                    .checkbox(&mut prefs.show_ignored, t!("Show ignored files"))
+                    .changed()
+                {
+                    tab.changes.ui.ignored_at = None;
+                }
+                ui.separator();
+                if ui.button(t!("Add .gitignore template…")).clicked() {
+                    tab.changes.ui.tool = Some(Tool::templates());
+                    ui.close();
+                }
+            })
+            .0
+            .on_hover_text(t!("List options"));
         let is_tree = prefs.list_mode == ListMode::Tree;
         let (icon, hint) = if is_tree {
             (crate::icons::LIST, t!("Show as a list"))
@@ -505,27 +544,26 @@ fn toolbar(ui: &mut egui::Ui, tab: &mut RepoTab, settings: &mut Settings) {
             };
         }
         if is_tree {
+            // Folder icons (the arrows are the absorb button's), set apart
+            // from the view toggle.
+            ui.separator();
             if rows::tool_button(
                 ui,
                 true,
-                crate::icons::ARROWS_OUT_SIMPLE,
+                crate::icons::FOLDER_OPEN,
                 &t!("Expand all folders"),
             )
             .clicked()
             {
                 tab.changes.ui.tree_open = Some(true);
             }
-            if rows::tool_button(
-                ui,
-                true,
-                crate::icons::ARROWS_IN_SIMPLE,
-                &t!("Collapse all folders"),
-            )
-            .clicked()
+            if rows::tool_button(ui, true, crate::icons::FOLDER, &t!("Collapse all folders"))
+                .clicked()
             {
                 tab.changes.ui.tree_open = Some(false);
             }
         }
+        ui.add_space(theme::SPACE_XS);
         ui.add(
             egui::TextEdit::singleline(&mut tab.changes.ui.filter)
                 .hint_text(t!("Filter files"))
@@ -638,11 +676,11 @@ fn file_list(
     ui.spacing_mut().item_spacing.y = 1.0;
     if settings.commit.list_mode == ListMode::Tree {
         let root = Node::build(files);
-        tree(ui, tab, settings, cmds, &root, "", source, order);
+        tree(ui, tab, settings, cmds, &root, "", 0, source, order);
     } else {
         for f in files {
             order.push(f.path.clone());
-            file_row(ui, tab, settings, cmds, f, source, false, None);
+            file_row(ui, tab, settings, cmds, f, source, None, None);
         }
     }
 }
@@ -677,6 +715,9 @@ impl<'a> Node<'a> {
     }
 }
 
+/// Indent of each folder level in the tree view.
+const TREE_INDENT: f32 = 16.0;
+
 #[allow(clippy::too_many_arguments)]
 fn tree(
     ui: &mut egui::Ui,
@@ -685,6 +726,7 @@ fn tree(
     cmds: &mut Commands,
     node: &Node,
     prefix: &str,
+    depth: usize,
     source: DiffSource,
     order: &mut Vec<String>,
 ) {
@@ -698,32 +740,100 @@ fn tree(
             child = c;
         }
         let dir = format!("{prefix}{label}");
-        let header = egui::CollapsingHeader::new(format!("{label}/"))
-            .id_salt(("changes-tree", source == DiffSource::Staged, &dir))
-            .default_open(true)
-            .open(tab.changes.ui.tree_open)
-            .show(ui, |ui| {
-                tree(
-                    ui,
-                    tab,
-                    settings,
-                    cmds,
-                    child,
-                    &format!("{dir}/"),
-                    source,
-                    order,
-                );
-            });
+        let key = (source == DiffSource::Staged, dir.clone());
+        let folded = &mut tab.changes.ui.folded;
+        match tab.changes.ui.tree_open {
+            Some(true) => {
+                folded.remove(&key);
+            }
+            Some(false) => {
+                folded.insert(key.clone());
+            }
+            None => {}
+        }
+        let open = !folded.contains(&key);
+        let resp = folder_row(ui, &label, depth, open);
+        if resp.clicked() {
+            let folded = &mut tab.changes.ui.folded;
+            if open {
+                folded.insert(key);
+            } else {
+                folded.remove(&key);
+            }
+        }
         let mut paths = Vec::new();
         child.all_paths(&mut paths);
-        header.header_response.context_menu(|ui| {
+        resp.context_menu(|ui| {
             folder_menu(ui, tab, settings, cmds, source, &dir, paths);
         });
+        if open {
+            tree(
+                ui,
+                tab,
+                settings,
+                cmds,
+                child,
+                &format!("{dir}/"),
+                depth + 1,
+                source,
+                order,
+            );
+        }
     }
     for f in &node.files {
         order.push(f.path.clone());
-        file_row(ui, tab, settings, cmds, f, source, true, None);
+        file_row(ui, tab, settings, cmds, f, source, Some(depth), None);
     }
+}
+
+/// A folder of the tree view: caret, folder icon and name, lined up with
+/// the file rows.
+fn folder_row(ui: &mut egui::Ui, label: &str, depth: usize, open: bool) -> egui::Response {
+    let height = theme::row_height();
+    let (rect, resp) = ui.allocate_exact_size(
+        egui::vec2(ui.available_width(), height),
+        egui::Sense::click(),
+    );
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    if ui.is_rect_visible(rect) {
+        let v = ui.visuals();
+        if resp.hovered() {
+            ui.painter()
+                .rect_filled(rect, theme::RADIUS, v.widgets.hovered.weak_bg_fill);
+        }
+        let painter = ui.painter_at(rect);
+        let y = rect.center().y;
+        let x = rect.left() + theme::SPACE_S + depth as f32 * TREE_INDENT;
+        let weak = v.weak_text_color();
+        let (caret, folder) = if open {
+            (crate::icons::EXPANDED, crate::icons::FOLDER_OPEN)
+        } else {
+            (crate::icons::COLLAPSED, crate::icons::FOLDER)
+        };
+        let left = egui::Align2::LEFT_CENTER;
+        painter.text(
+            egui::pos2(x, y),
+            left,
+            caret,
+            egui::FontId::proportional(11.0),
+            weak,
+        );
+        painter.text(
+            egui::pos2(x + 14.0, y),
+            left,
+            folder,
+            egui::FontId::proportional(14.0),
+            weak,
+        );
+        painter.text(
+            egui::pos2(x + 34.0, y),
+            left,
+            label,
+            egui::FontId::proportional(13.0),
+            v.text_color(),
+        );
+    }
+    resp
 }
 
 fn folder_menu(
@@ -815,7 +925,7 @@ fn combined(
                     (true, true) => None,
                     _ => Some(false),
                 };
-                file_row(ui, tab, settings, cmds, f, source, false, Some(state));
+                file_row(ui, tab, settings, cmds, f, source, None, Some(state));
             }
             if rows.is_empty() {
                 ui.weak(t!("No local changes."));
@@ -837,9 +947,11 @@ fn file_row(
     cmds: &mut Commands,
     f: &FileChange,
     source: DiffSource,
-    name_only: bool,
+    // Some(level) in the tree view: only the name, indented.
+    tree_depth: Option<usize>,
     check: Option<Option<bool>>,
 ) {
+    let name_only = tree_depth.is_some();
     let busy = tab.busy();
     let selected = tab
         .changes
@@ -851,7 +963,8 @@ fn file_row(
             && tab.changes.ui.picked.contains(&f.path));
     // Rows of a drag in progress are drawn faded.
     let dimmed = dragged(ui.ctx(), source).is_some_and(|d| d.paths.contains(&f.path));
-    let lead = if check.is_some() { 22.0 } else { 0.0 };
+    let lead = if check.is_some() { 22.0 } else { 0.0 }
+        + tree_depth.map_or(0.0, |d| d as f32 * TREE_INDENT + 14.0);
     let look = RowLook {
         kind: f.kind,
         path: &f.path,

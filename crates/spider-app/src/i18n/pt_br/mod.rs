@@ -32,6 +32,7 @@ mod setup;
 mod sidebar;
 mod stacks;
 mod structural;
+mod sweep_a;
 mod sync;
 mod terminal;
 mod toolbar;
@@ -77,5 +78,6 @@ pub static TABLES: &[&[(&str, &str)]] = &[
     update::T,
     ux::T,
     structural::T,
+    sweep_a::T,
     visual::T,
 ];

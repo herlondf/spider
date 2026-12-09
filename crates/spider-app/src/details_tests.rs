@@ -88,8 +88,10 @@ fn tabs_file_tree_and_containing_refs() {
     let mut h = harness(dir.path());
     frames(&mut h);
     select(&mut h, "main");
-    // Author and committer, and the refs that contain the commit.
-    assert!(h.query_by_label("Committer").is_some());
+    // The author, who also committed it (one row), and the refs that
+    // contain the commit.
+    assert!(h.query_by_label("Author").is_some());
+    assert!(h.query_by_label("Committer").is_none());
     let mut found = false;
     for _ in 0..200 {
         h.step();

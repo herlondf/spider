@@ -393,7 +393,11 @@ fn pane(
                 .show(ui, |ui| {
                     egui::ScrollArea::vertical()
                         .id_salt(("details-info-scroll", env.salt))
-                        .max_height(ui.available_height() * 0.6)
+                        // Sized to the content; the file list keeps at least
+                        // a few rows below it.
+                        .max_height(
+                            (ui.available_height() - 160.0).max(ui.available_height() * 0.6),
+                        )
                         .show(ui, |ui| {
                             info(ui, env, view, pane, cmds);
                         });
@@ -599,13 +603,20 @@ fn info(
                 );
             });
             ui.end_row();
-            ui.weak(t!("Author"));
+            let (t, o) = (d.commit_time, d.commit_offset_minutes);
+            // One row when the author also committed it, at the same time.
+            let same = c.author == d.committer && c.email == d.committer_email && c.time == t;
+            let who = ui.weak(t!("Author"));
+            if same {
+                who.on_hover_text(t!("Also the committer"));
+            }
             person(ui, &c.author, &c.email, c.time, c.offset_minutes);
             ui.end_row();
-            ui.weak(t!("Committer"));
-            let (t, o) = (d.commit_time, d.commit_offset_minutes);
-            person(ui, &d.committer, &d.committer_email, t, o);
-            ui.end_row();
+            if !same {
+                ui.weak(t!("Committer"));
+                person(ui, &d.committer, &d.committer_email, t, o);
+                ui.end_row();
+            }
             if !c.parents.is_empty() {
                 ui.weak(if c.parents.len() > 1 {
                     t!("Parents")
