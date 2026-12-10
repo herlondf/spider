@@ -66,6 +66,20 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.3.0" date="2026-12-10">
+      <description>
+        <p>Color palettes and a much faster start.</p>
+        <ul>
+          <li>13 color palettes: Catppuccin, Rosé Pine, Nord, Dracula, Tokyo Night, Gruvbox and Solarized</li>
+          <li>The window opens at once; repositories load behind it</li>
+          <li>Faster reloads in repositories with many branches</li>
+          <li>Updates are checked at startup and every few hours</li>
+          <li>The Commit tab shows the message and files; the diff is in Changes</li>
+          <li>Copy actions grouped in a Copy submenu</li>
+          <li>Windows: the Folder button opens the repository folder</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.3" date="2026-12-09">
       <description>
         <p>SSH keys for Azure DevOps: RSA 4096 is picked by default when an Azure DevOps account is connected, and keys Azure DevOps refuses are marked, with a shortcut to generate an RSA key.</p>

@@ -4268,7 +4268,7 @@ dependencies = [
 
 [[package]]
 name = "spider"
-version = "0.2.3"
+version = "0.3.0"
 dependencies = [
  "eframe",
  "egui",
@@ -4296,7 +4296,7 @@ dependencies = [
 
 [[package]]
 name = "spider-core"
-version = "0.2.3"
+version = "0.3.0"
 dependencies = [
  "argon2",
  "base64 0.22.1",
