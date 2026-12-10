@@ -105,7 +105,11 @@ mod views_tests;
 mod visual_tests;
 mod watcher;
 
+/// When the process started, for `SPIDER_TIMING` (time to the first frame).
+pub static STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+
 fn main() -> eframe::Result {
+    STARTED.get_or_init(std::time::Instant::now);
     // Run by git or ssh to ask for a password (see spider_core::askpass).
     if std::env::var_os(spider_core::askpass::ENV).is_some() {
         let args: Vec<String> = std::env::args().skip(1).collect();

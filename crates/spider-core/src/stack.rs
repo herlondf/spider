@@ -137,6 +137,17 @@ pub fn detect(repo: &Repo) -> Result<Vec<Stack>> {
         .filter(|t| tips.contains_key(t.as_str()))
         .collect();
     let infer = locals.len() <= MAX_BRANCHES;
+    let trunk_tips: Vec<(String, Oid)> = trunks
+        .iter()
+        .map(|t| (t.clone(), tips[t.as_str()]))
+        .collect();
+    // Branches by commit, trunks left out (they are hidden in the walks).
+    let mut by_tip: HashMap<Oid, Vec<&str>> = HashMap::new();
+    for (n, t) in &locals {
+        if !trunks.contains(n) {
+            by_tip.entry(*t).or_default().push(n.as_str());
+        }
+    }
 
     let mut parents: HashMap<String, String> = HashMap::new();
     for (name, tip) in &locals {
@@ -146,7 +157,7 @@ pub fn detect(repo: &Repo) -> Result<Vec<Stack>> {
         let recorded = recorded_parent(repo, name).filter(|p| tips.contains_key(p.as_str()));
         let parent = match recorded {
             Some(p) => Some(p),
-            None if infer => infer_parent(repo, name, *tip, &locals, &trunks),
+            None if infer => infer_parent(repo, name, *tip, &by_tip, &trunk_tips),
             None => None,
         };
         if let Some(p) = parent {
@@ -231,51 +242,62 @@ fn collect_paths<'a>(
     }
 }
 
-/// The nearest local branch in `name`'s history, or the trunk it forked from.
+/// The branch `name` (at `tip`) stands on: the nearest other local branch
+/// in its own commits, else the trunk it forked from. `None` when it is
+/// merged into a trunk or shares no history with one.
+///
+/// One walk of the branch's own commits (trunks hidden) instead of an
+/// ancestry check per pair of branches: those walk the whole history again
+/// and again, which took seconds in repositories with a long history.
 fn infer_parent(
     repo: &Repo,
     name: &str,
     tip: Oid,
-    locals: &[(String, Oid)],
-    trunks: &[String],
+    tips: &HashMap<Oid, Vec<&str>>,
+    trunks: &[(String, Oid)],
 ) -> Option<String> {
-    let tip_of = |n: &str| locals.iter().find(|(b, _)| b == n).map(|(_, t)| *t);
-    // Merged into a trunk: not part of a stack.
-    if trunks
-        .iter()
-        .filter_map(|t| tip_of(t))
-        .any(|t| repo.is_ancestor(tip, t))
-    {
+    let mut walk = repo.raw().revwalk().ok()?;
+    walk.set_sorting(git2::Sort::TOPOLOGICAL | git2::Sort::TIME)
+        .ok()?;
+    walk.push(tip).ok()?;
+    for (_, t) in trunks {
+        walk.hide(*t).ok()?;
+    }
+    let mut own = 0usize;
+    let mut reached_root = false;
+    for id in walk {
+        let id = id.ok()?;
+        own += 1;
+        if id != tip
+            && let Some(names) = tips.get(&id)
+        {
+            // Several branches at that commit: the first name.
+            let mut names: Vec<&str> = names.iter().copied().filter(|n| *n != name).collect();
+            names.sort_unstable();
+            if let Some(n) = names.first() {
+                return Some((*n).to_owned());
+            }
+        }
+        if repo
+            .raw()
+            .find_commit(id)
+            .is_ok_and(|c| c.parent_count() == 0)
+        {
+            reached_root = true;
+        }
+    }
+    // Nothing of its own: merged into a trunk.
+    if own == 0 {
         return None;
     }
-    let below: Vec<(&str, Oid)> = locals
-        .iter()
-        .filter(|(b, t)| b != name && *t != tip && repo.is_ancestor(*t, tip))
-        .map(|(b, t)| (b.as_str(), *t))
-        .collect();
-    // The nearest: every other candidate is in its history.
-    let nearest = below
-        .iter()
-        .find(|(_, t)| below.iter().all(|(_, o)| repo.is_ancestor(*o, *t)));
-    if let Some((_, at)) = nearest {
-        // Several branches at that commit: the trunk wins, then the first name.
-        let mut same: Vec<&str> = below
-            .iter()
-            .filter(|(_, t)| t == at)
-            .map(|(b, _)| *b)
-            .collect();
-        same.sort_by_key(|b| (!trunks.iter().any(|t| t == b), b.to_string()));
-        return same.first().map(|b| (*b).to_owned());
+    // History unrelated to every trunk (e.g. gh-pages).
+    if reached_root {
+        return None;
     }
-    if let Some((b, _)) = below.first() {
-        return Some((*b).to_owned());
-    }
-    // The trunk moved on since the branch forked from it.
     trunks
         .iter()
-        .find(|t| {
-            tip_of(t).is_some_and(|tt| repo.raw().merge_base(tt, tip).is_ok()) && t.as_str() != name
-        })
+        .map(|(t, _)| t)
+        .find(|t| t.as_str() != name)
         .cloned()
 }
 

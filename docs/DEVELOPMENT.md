@@ -68,7 +68,8 @@ Each tree-sitter grammar is a cargo feature of `spider-core` (`lang-rust`,
 - `SPIDER_WINDOW_SIZE=1000x700` sets the first window size (narrow layouts).
 - `SPIDER_HOVER=X,Y` moves the pointer there once, to screenshot hover states
   (tooltips, the commit preview card).
-- `SPIDER_TIMING=1` prints how long reloading a repository takes.
+- `SPIDER_TIMING=1` prints the time to the first frame and how long each step
+  of reloading a repository takes.
 - `spider --benchmark <repo> [runs]` times each reload step (branches, commits,
   graph layout, status…), loading the whole history, a path search and a text
   search, and prints the best and average of each. `scripts/benchmark.sh`

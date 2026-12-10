@@ -561,6 +561,13 @@ fn no_commits(ui: &mut egui::Ui, tab: &mut RepoTab, filtered: bool) {
                 }
             },
         );
+    } else if !tab.loaded {
+        ui.centered_and_justified(|ui| {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.weak(t!("Loading {}…", tab.name));
+            });
+        });
     } else {
         empty_state::show(
             ui,

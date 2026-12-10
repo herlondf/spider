@@ -170,6 +170,9 @@ pub struct RepoTab {
     pub terminal: crate::terminal::TabTerminal,
     /// The AI assistant panel, its conversation and suggestions (see `assistant`).
     pub assistant: crate::assistant::TabAssistant,
+    /// The first full load is done (tabs restored at startup load in the
+    /// background).
+    pub loaded: bool,
 }
 
 impl RepoTab {
@@ -181,6 +184,18 @@ impl RepoTab {
         let mut tab = Self::new(path)?;
         tab.history.ext.prefs = crate::repo_settings::history_prefs(history, &tab);
         tab.refresh_all();
+        Ok(tab)
+    }
+
+    /// Opens a repository and loads it on a background thread (see
+    /// `refresh`): the window shows at once, the data follows.
+    pub fn open_in_background(
+        path: PathBuf,
+        history: &history_model::HistorySettings,
+    ) -> Result<Self, String> {
+        let mut tab = Self::new(path)?;
+        tab.history.ext.prefs = crate::repo_settings::history_prefs(history, &tab);
+        tab.request_refresh(crate::jobs::Refresh::All);
         Ok(tab)
     }
 
@@ -243,6 +258,7 @@ impl RepoTab {
             timeline: Default::default(),
             terminal: Default::default(),
             assistant: Default::default(),
+            loaded: false,
         })
     }
 
@@ -275,22 +291,40 @@ impl RepoTab {
                 errors.push(e.to_string());
             }
         };
+        // SPIDER_TIMING=1 prints each step (see docs/DEVELOPMENT.md).
+        let timing = std::env::var_os("SPIDER_TIMING").is_some();
+        let mut lap = Instant::now();
+        let mut step = |name: &str| {
+            if timing {
+                eprintln!("  {name}: {:?}", lap.elapsed());
+            }
+            lap = Instant::now();
+        };
         ok(self.repo.branches().map(|v| self.branches = v));
         ok(self.repo.tags().map(|v| self.tags = v));
         ok(self.repo.remotes().map(|v| self.remotes = v));
         ok(self.repo.ref_labels().map(|v| self.labels = v));
+        step("refs");
         ok(history_model::load(self));
+        step("history");
         self.stashes = self.repo.stashes().unwrap_or_default();
         self.submodules = self.repo.submodules().unwrap_or_default();
         self.worktrees = self.repo.worktrees().unwrap_or_default();
+        step("stashes, submodules, worktrees");
         self.stacks = spider_core::stack::detect(&self.repo).unwrap_or_default();
+        step("stacks");
         let locals = self.branches.iter().filter(|b| b.kind == BranchKind::Local);
         self.intents = spider_core::intent::read_all(&self.repo, locals.map(|b| b.name.as_str()));
+        step("intents");
         self.uses_lfs = self.repo.uses_lfs();
         self.hosted = crate::hosted::hosted_for(self);
+        step("lfs, hosted");
         self.apply_search();
         self.refresh_status();
+        step("status");
         self.keep_selected_commit();
+        step("selected commit");
+        self.loaded = true;
         if let Some(e) = errors.into_iter().next() {
             self.error(e);
         }

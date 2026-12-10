@@ -125,6 +125,7 @@ impl RepoTab {
     fn apply(&mut self, mut fresh: RepoTab, kind: Refresh) {
         use std::mem::swap;
         if kind == Refresh::All {
+            self.loaded = true;
             swap(&mut self.branches, &mut fresh.branches);
             swap(&mut self.tags, &mut fresh.tags);
             swap(&mut self.stashes, &mut fresh.stashes);

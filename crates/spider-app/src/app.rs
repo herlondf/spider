@@ -319,9 +319,12 @@ impl SpiderApp {
         } else {
             (paths, usize::MAX)
         };
+        // The window shows right away and the repositories load behind it
+        // (tests and screenshots need them loaded before the first frame).
+        let background = app.screenshot.is_none() && !cfg!(test);
         for p in to_open {
             if p.exists() {
-                app.open(p);
+                app.open_tab(p, background);
             }
         }
         app.active = active.min(app.tabs.len().saturating_sub(1));
@@ -344,7 +347,17 @@ impl SpiderApp {
     }
 
     fn open(&mut self, path: PathBuf) {
-        match RepoTab::open_with(path.clone(), &self.settings.history) {
+        self.open_tab(path, false);
+    }
+
+    /// Opens a repository in a tab; `background`: load it off the UI thread.
+    fn open_tab(&mut self, path: PathBuf, background: bool) {
+        let tab = if background {
+            RepoTab::open_in_background(path.clone(), &self.settings.history)
+        } else {
+            RepoTab::open_with(path.clone(), &self.settings.history)
+        };
+        match tab {
             Ok(mut tab) => {
                 let prefs = crate::repo_settings::sidebar_prefs(&self.settings, &tab);
                 tab.sidebar = sidebar_model::SidebarState::with_prefs(prefs);
@@ -1051,6 +1064,12 @@ impl eframe::App for SpiderApp {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        if std::env::var_os("SPIDER_TIMING").is_some()
+            && ui.ctx().cumulative_frame_nr() == 0
+            && let Some(t) = crate::STARTED.get()
+        {
+            eprintln!("first frame: {:?}", t.elapsed());
+        }
         let ctx = ui.ctx().clone();
         CTX.with(|c| *c.borrow_mut() = Some(ctx.clone()));
         self.maybe_screenshot(&ctx);

@@ -38,4 +38,5 @@ pub static T: &[(&str, &str)] = &[
     ("Short hash", "Hash curto"),
     ("Tag {}", "Tag {}"),
     ("Upstream {}", "Upstream {}"),
+    ("Loading {}…", "Carregando {}…"),
 ];
