@@ -319,6 +319,8 @@ fn moves_a_file_to_an_older_commit_from_the_details() {
     frames(&mut h);
     let head = h.state().tabs[0].head_oid.unwrap();
     handle(&mut h, Command::SelectCommit(head));
+    h.state_mut().tabs[0].details.set_tab = Some(crate::ui::details_model::DetailsTab::Changes);
+    frames(&mut h);
     h.get_by_label("y.txt").click();
     frames(&mut h);
     // The bar above the diff offers the move.

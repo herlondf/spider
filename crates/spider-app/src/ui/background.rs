@@ -40,7 +40,7 @@ pub fn settings_section(ui: &mut egui::Ui, bg: &mut BackgroundSettings) {
     );
     ui.checkbox(
         &mut bg.check_updates,
-        t!("Check for new versions once a day"),
+        t!("Check for new versions automatically"),
     );
     if let Some((version, url)) = &bg.update_available {
         ui.hyperlink_to(t!("Version {} available", version), url);

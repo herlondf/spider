@@ -53,8 +53,8 @@ pub static T: &[(&str, &str)] = &[
         "Notificar quando uma operação longa terminar com a janela em segundo plano",
     ),
     (
-        "Check for new versions once a day",
-        "Procurar novas versões uma vez por dia",
+        "Check for new versions automatically",
+        "Procurar novas versões automaticamente",
     ),
     ("Version {} available", "Versão {} disponível"),
 ];

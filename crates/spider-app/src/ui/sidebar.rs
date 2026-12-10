@@ -796,10 +796,30 @@ fn local_branch_menu(
     crate::ui::ai_review::menu_item(ui, tab, &name, cmds);
     ui.separator();
     pin_button(ui, st, &format!("refs/heads/{name}"));
-    if ui.button(t!("Copy name")).clicked() {
-        cmds.push(Command::Copy(name));
-        ui.close();
-    }
+    ui.separator();
+    ui.menu_button(t!("Copy"), |ui| {
+        ui.set_min_width(200.0);
+        if ui.button(t!("Branch name")).clicked() {
+            cmds.push(Command::Copy(name.clone()));
+            ui.close();
+        }
+        if let Some(target) = b.target {
+            if ui.button(t!("Commit hash")).clicked() {
+                cmds.push(Command::Copy(target.to_string()));
+                ui.close();
+            }
+            if ui.button(t!("Short hash")).clicked() {
+                cmds.push(Command::Copy(spider_core::short(target)));
+                ui.close();
+            }
+        }
+        if let Some(up) = b.upstream.as_ref()
+            && ui.button(t!("Upstream {}", up)).clicked()
+        {
+            cmds.push(Command::Copy(up.clone()));
+            ui.close();
+        }
+    });
 }
 
 /// Renames a branch into another existing folder (or out of its folder).

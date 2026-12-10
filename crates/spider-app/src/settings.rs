@@ -204,7 +204,7 @@ pub struct BackgroundSettings {
     pub refresh_on_focus: bool,
     /// Desktop notification when a long operation finishes in the background.
     pub notifications: bool,
-    /// Look for a new release on GitHub once a day.
+    /// Look for a new release on GitHub at startup and every few hours.
     pub check_updates: bool,
     /// Unix time of the last update check.
     pub last_update_check: u64,

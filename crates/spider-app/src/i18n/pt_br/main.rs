@@ -305,8 +305,6 @@ pub static T: &[(&str, &str)] = &[
         "manter as alterações, não preparadas",
     ),
     ("discard all changes", "descartar todas as alterações"),
-    ("Copy commit hash", "Copiar hash do commit"),
-    ("Copy message", "Copiar mensagem"),
     ("Open on {}", "Abrir no {}"),
     // ui/details.rs
     (

@@ -459,10 +459,22 @@ const JETBRAINS: &[&str] = &[
     "pycharm64",
 ];
 
+/// A path as Explorer understands it: git2 gives `C:/repo/` and
+/// `canonicalize` gives `\\?\C:\repo`; Explorer opens Documents for both.
+fn explorer_path(p: &str) -> String {
+    let p = p.strip_prefix(r"\\?\").unwrap_or(p).replace('/', "\\");
+    match p.trim_end_matches('\\') {
+        // Keep `C:\` (a bare `C:` means "the current folder on C:").
+        root if root.ends_with(':') => format!("{root}\\"),
+        "" => p.clone(),
+        trimmed => trimmed.to_owned(),
+    }
+}
+
 fn open_with_system(path: &Path) -> Invocation {
     let p = path.display().to_string();
     if cfg!(windows) {
-        Invocation::new(&["explorer"], vec![p], None)
+        Invocation::new(&["explorer"], vec![explorer_path(&p)], None)
     } else if cfg!(target_os = "macos") {
         Invocation::new(&["open"], vec![p], None)
     } else {
@@ -618,7 +630,11 @@ fn reveal(path: &Path) -> Invocation {
         return open_with_system(path);
     }
     if cfg!(windows) {
-        Invocation::new(&["explorer"], vec![format!("/select,{p}")], None)
+        Invocation::new(
+            &["explorer"],
+            vec![format!("/select,{}", explorer_path(&p))],
+            None,
+        )
     } else if cfg!(target_os = "macos") {
         Invocation::new(&["open"], strings(&["-R", &p]), None)
     } else {
@@ -1112,6 +1128,20 @@ mod tests {
         )
         .unwrap();
         assert_eq!(inv.argv()[1..], ["mergetool", "--no-prompt", "--", "a.rs"]);
+    }
+
+    #[test]
+    fn explorer_gets_backslash_paths() {
+        assert_eq!(explorer_path("C:/Users/ana/repo/"), r"C:\Users\ana\repo");
+        assert_eq!(
+            explorer_path(r"\\?\C:\Users\ana\repo"),
+            r"C:\Users\ana\repo"
+        );
+        assert_eq!(explorer_path("C:/"), r"C:\");
+        assert_eq!(
+            explorer_path(r"\\server\share\repo"),
+            r"\\server\share\repo"
+        );
     }
 
     #[test]

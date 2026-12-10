@@ -405,28 +405,23 @@ pub fn stashes_dropdown(ui: &mut egui::Ui, tab: &RepoTab, cmds: &mut Commands) {
         });
 }
 
-/// Extra entries of the commit menu for its branch and tag labels.
-pub fn label_menu(ui: &mut egui::Ui, tab: &RepoTab, labels: &[RefLabel], cmds: &mut Commands) {
-    let names: Vec<&RefLabel> = labels.iter().filter(|l| l.kind != RefKind::Tag).collect();
-    match names.as_slice() {
-        [] => {}
-        [one] => {
-            if ui.button(t!("Copy branch name")).clicked() {
-                cmds.push(Command::Copy(one.name.clone()));
-                ui.close();
-            }
-        }
-        many => {
-            ui.menu_button(t!("Copy branch name"), |ui| {
-                for l in many {
-                    if ui.button(&l.name).clicked() {
-                        cmds.push(Command::Copy(l.name.clone()));
-                        ui.close();
-                    }
-                }
-            });
+/// The branch and tag names of a commit, in its Copy submenu.
+pub fn copy_label_items(ui: &mut egui::Ui, labels: &[RefLabel], cmds: &mut Commands) {
+    for l in labels {
+        let what = if l.kind == RefKind::Tag {
+            t!("Tag {}", l.name)
+        } else {
+            t!("Branch {}", l.name)
+        };
+        if ui.button(what).clicked() {
+            cmds.push(Command::Copy(l.name.clone()));
+            ui.close();
         }
     }
+}
+
+/// Extra entries of the commit menu for its branch and tag labels.
+pub fn label_menu(ui: &mut egui::Ui, tab: &RepoTab, labels: &[RefLabel], cmds: &mut Commands) {
     for l in labels.iter().filter(|l| l.kind == RefKind::Tag) {
         if ui.button(t!("Tag {} details…", l.name)).clicked() {
             cmds.push(Command::Dialog(tag_details(tab, &l.name)));

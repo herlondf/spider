@@ -121,7 +121,11 @@ pub fn commit_menu(ui: &mut egui::Ui, id: Oid, cmds: &mut Commands) {
         save(Source::Commits(vec![id]), &format!("{s}.patch"), cmds);
         ui.close();
     }
-    if ui.button(t!("Copy {} as patch", s)).clicked() {
+}
+
+/// "As patch" in a commit's Copy submenu.
+pub fn copy_item(ui: &mut egui::Ui, id: Oid, cmds: &mut Commands) {
+    if ui.button(t!("As patch")).clicked() {
         cmds.run(Op::Patch(PatchOp::Copy(Source::Commits(vec![id]))));
         ui.close();
     }

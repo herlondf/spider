@@ -47,7 +47,6 @@ pub static T: &[(&str, &str)] = &[
         "Copiar alterações locais como patch",
     ),
     ("Copy {} as a patch", "Copiar {} como patch"),
-    ("Copy {} as patch", "Copiar {} como patch"),
     ("Copy {} commits as patch", "Copiar {} commits como patch"),
     ("Could not read {}: {}", "Não foi possível ler {}: {}"),
     ("Development branch", "Branch de desenvolvimento"),

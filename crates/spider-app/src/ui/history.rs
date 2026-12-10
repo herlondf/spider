@@ -1441,28 +1441,48 @@ fn commit_menu(ui: &mut egui::Ui, tab: &RepoTab, i: usize, cmds: &mut Commands) 
         ui.close();
     }
     ui.separator();
-    if ui.button(t!("Copy commit hash")).clicked() {
-        cmds.push(Command::Copy(sha.clone()));
-        ui.close();
-    }
-    if ui.button(t!("Copy message")).clicked() {
-        let msg = tab
-            .repo
-            .commit_details(id)
-            .map(|d| d.message)
-            .unwrap_or_else(|_| c.summary.clone());
-        cmds.push(Command::Copy(msg.trim_end().to_owned()));
-        ui.close();
-    }
     crate::ui::patches::commit_menu(ui, id, cmds);
     crate::ui::ref_dialogs::label_menu(ui, tab, &labels, cmds);
-    if let Some(h) = &tab.hosted {
-        let url = h.commit_url(&sha);
-        if ui.button(t!("Open on {}", h.kind.name())).clicked() {
-            cmds.push(Command::OpenUrl(url));
+    let url = tab
+        .hosted
+        .as_ref()
+        .map(|h| (h.kind.name(), h.commit_url(&sha)));
+    if let Some((name, url)) = &url
+        && ui.button(t!("Open on {}", name)).clicked()
+    {
+        cmds.push(Command::OpenUrl(url.clone()));
+        ui.close();
+    }
+    ui.separator();
+    // Every "copy" in one place, last, to keep the menu short.
+    ui.menu_button(t!("Copy"), |ui| {
+        ui.set_min_width(200.0);
+        if ui.button(t!("Commit hash")).clicked() {
+            cmds.push(Command::Copy(sha.clone()));
             ui.close();
         }
-    }
+        if ui.button(t!("Short hash")).clicked() {
+            cmds.push(Command::Copy(spider_core::short(id)));
+            ui.close();
+        }
+        if ui.button(t!("Message")).clicked() {
+            let msg = tab
+                .repo
+                .commit_details(id)
+                .map(|d| d.message)
+                .unwrap_or_else(|_| c.summary.clone());
+            cmds.push(Command::Copy(msg.trim_end().to_owned()));
+            ui.close();
+        }
+        crate::ui::ref_dialogs::copy_label_items(ui, &labels, cmds);
+        if let Some((name, url)) = &url
+            && ui.button(t!("Link on {}", name)).clicked()
+        {
+            cmds.push(Command::Copy(url.clone()));
+            ui.close();
+        }
+        crate::ui::patches::copy_item(ui, id, cmds);
+    });
 }
 
 /// Byte ranges of `needle` in `hay`, ignoring case (by character, so the

@@ -12,13 +12,19 @@ use crate::jobs::{Job, JobResult, JobSpec, Refresh};
 use crate::ui::activity;
 
 const RELEASES: &str = "herlondf/spider";
-const DAY: u64 = 24 * 60 * 60;
+/// How often a running Spider asks for a new release.
+const UPDATE_EVERY: u64 = 4 * 60 * 60;
+/// At startup it asks again unless it asked this recently.
+const UPDATE_AT_START: u64 = 10 * 60;
 
 #[derive(Default)]
 pub struct State {
     pub activity: activity::ActivityWindow,
     update: Option<Receiver<Result<update::Release, String>>>,
+    /// A check is running (`update` holds its answer).
     update_started: bool,
+    /// At least one check ran in this session.
+    update_checked: bool,
     pub updater: crate::ui::updater::Updater,
 }
 
@@ -56,13 +62,15 @@ impl SpiderApp {
         self.check_for_update(ctx);
     }
 
-    /// Once a day (off the UI thread), asks GitHub for the latest release.
+    /// At startup and every few hours (off the UI thread), asks GitHub for the
+    /// latest release.
     fn check_for_update(&mut self, ctx: &egui::Context) {
         let bg = &mut self.settings.background;
         if let Some(rx) = &self.bg.update
             && let Ok(result) = rx.try_recv()
         {
             self.bg.update = None;
+            self.bg.update_started = false;
             match result {
                 Ok(r) if update::is_newer(&r.version, env!("CARGO_PKG_VERSION")) => {
                     bg.update_available = Some((r.version, r.url));
@@ -82,14 +90,20 @@ impl SpiderApp {
         let dev_run = cfg!(test)
             || std::env::var_os("SPIDER_SCREENSHOT").is_some()
             || std::env::var_os("SPIDER_NO_UPDATE_CHECK").is_some();
-        if self.bg.update_started
-            || dev_run
-            || !bg.check_updates
-            || now().saturating_sub(bg.last_update_check) < DAY
-        {
+        if self.bg.update_started || dev_run || !bg.check_updates {
+            return;
+        }
+        let every = if self.bg.update_checked {
+            UPDATE_EVERY
+        } else {
+            UPDATE_AT_START
+        };
+        if now().saturating_sub(bg.last_update_check) < every {
+            self.bg.update_checked = true;
             return;
         }
         self.bg.update_started = true;
+        self.bg.update_checked = true;
         bg.last_update_check = now();
         let (tx, rx) = mpsc::channel();
         let ctx = ctx.clone();

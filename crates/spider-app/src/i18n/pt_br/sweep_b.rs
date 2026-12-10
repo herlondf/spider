@@ -30,4 +30,12 @@ pub static T: &[(&str, &str)] = &[
     ),
     ("Generate an RSA key…", "Gerar uma chave RSA…"),
     ("(not for Azure DevOps)", "(não serve no Azure DevOps)"),
+    ("As patch", "Como patch"),
+    ("Branch name", "Nome da branch"),
+    ("Branch {}", "Branch {}"),
+    ("Commit hash", "Hash do commit"),
+    ("Link on {}", "Link no {}"),
+    ("Short hash", "Hash curto"),
+    ("Tag {}", "Tag {}"),
+    ("Upstream {}", "Upstream {}"),
 ];

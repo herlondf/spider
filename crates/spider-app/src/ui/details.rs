@@ -387,26 +387,24 @@ fn pane(
     let id = view.details.info.id;
     match prefs.tab {
         DetailsTab::Commit => {
-            egui::Panel::left(egui::Id::unique(("details-info", env.salt)))
-                .resizable(true)
-                .default_size(360.0)
-                .show(ui, |ui| {
-                    egui::ScrollArea::vertical()
-                        .id_salt(("details-info-scroll", env.salt))
-                        // Sized to the content; the file list keeps at least
-                        // a few rows below it.
-                        .max_height(
-                            (ui.available_height() - 160.0).max(ui.available_height() * 0.6),
-                        )
-                        .show(ui, |ui| {
-                            info(ui, env, view, pane, cmds);
-                        });
-                    if view.is_stash {
-                        stash_actions(ui, env, view, cmds);
-                    }
-                    ui.separator();
-                    files(ui, env, view, pane, prefs, cmds);
-                });
+            // The message, the people and the files; the diff is in Changes.
+            let before = view.selected_file;
+            egui::ScrollArea::vertical()
+                .id_salt(("details-info-scroll", env.salt))
+                // Sized to the content; the file list keeps at least a few
+                // rows below it.
+                .max_height((ui.available_height() - 160.0).max(ui.available_height() * 0.6))
+                .show(ui, |ui| info(ui, env, view, pane, cmds));
+            if view.is_stash {
+                stash_actions(ui, env, view, cmds);
+            }
+            ui.separator();
+            files(ui, env, view, pane, prefs, cmds);
+            // Picking a file shows its diff.
+            if view.selected_file != before {
+                prefs.tab = DetailsTab::Changes;
+            }
+            return open_window;
         }
         DetailsTab::Changes => {
             egui::Panel::left(egui::Id::unique(("details-files", env.salt)))

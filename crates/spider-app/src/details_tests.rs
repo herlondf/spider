@@ -156,7 +156,10 @@ fn space_opens_the_popup_and_shortcuts_copy() {
     h.key_press(Key::Space);
     frames(&mut h);
     assert!(!h.state().tabs[0].details.popup);
-    // With the details focused, Space opens the large diff instead.
+    // With the details focused, Space opens the large diff instead (on
+    // Changes: the Commit tab has no diff).
+    h.state_mut().tabs[0].details.set_tab = Some(crate::ui::details_model::DetailsTab::Changes);
+    frames(&mut h);
     h.state_mut().tabs[0].pane.pane = crate::ui::focus::Pane::Details;
     h.key_press(Key::Space);
     frames(&mut h);
