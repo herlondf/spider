@@ -16,6 +16,8 @@ pub enum ThemeChoice {
     Dark,
     /// Dark with stronger contrast.
     HighContrast,
+    /// A named palette (Catppuccin, Nord…), light or dark.
+    Named(crate::palettes::NamedTheme),
 }
 
 impl ThemeChoice {
@@ -32,6 +34,7 @@ impl ThemeChoice {
             ThemeChoice::Light => t!("Light"),
             ThemeChoice::Dark => t!("Dark"),
             ThemeChoice::HighContrast => t!("High contrast"),
+            ThemeChoice::Named(n) => n.name().to_owned(),
         }
     }
 }

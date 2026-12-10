@@ -18,6 +18,7 @@
 // Building blocks for views: not all of them are used yet.
 #![allow(dead_code)]
 
+use std::sync::RwLock;
 use std::sync::atomic::{AtomicU8, AtomicU32, Ordering};
 
 use eframe::egui::{
@@ -26,6 +27,7 @@ use eframe::egui::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::palettes::{NamedTheme, Spec};
 use crate::settings::ThemeChoice;
 
 pub const SPACE_XS: f32 = 2.0;
@@ -63,6 +65,50 @@ impl Density {
 static DENSITY: AtomicU8 = AtomicU8::new(1);
 static ACCENT_DARK: AtomicU32 = AtomicU32::new(0);
 static ACCENT_LIGHT: AtomicU32 = AtomicU32::new(0);
+/// Text on the accent color (0 = white).
+static ON_ACCENT: AtomicU32 = AtomicU32::new(0);
+/// The named palette in use, for the colors egui's visuals don't hold.
+static NAMED: RwLock<Option<NamedTheme>> = RwLock::new(None);
+
+/// The named palette in use, if any.
+pub fn named() -> Option<NamedTheme> {
+    NAMED.read().ok().and_then(|n| *n)
+}
+
+/// Spider's graph lane colors (also used for commit types and charts).
+const LANE_COLORS: [Color32; 8] = [
+    Color32::from_rgb(0x3d, 0x8b, 0xfd),
+    Color32::from_rgb(0xe8, 0x5d, 0x75),
+    Color32::from_rgb(0x4c, 0xc3, 0x8a),
+    Color32::from_rgb(0xf5, 0xa6, 0x23),
+    Color32::from_rgb(0x9b, 0x6c, 0xf6),
+    Color32::from_rgb(0x2c, 0xc4, 0xd4),
+    Color32::from_rgb(0xe0, 0x6c, 0x3c),
+    Color32::from_rgb(0xb5, 0xc9, 0x3a),
+];
+
+/// The color of graph lane `index`: blue, red, green, yellow, purple, cyan,
+/// orange, then the accent, in the palette's own shades.
+pub fn lane_color(index: usize) -> Color32 {
+    let i = index % LANE_COLORS.len();
+    match named() {
+        Some(n) => {
+            let s = n.spec();
+            [
+                s.blue, s.red, s.green, s.yellow, s.purple, s.cyan, s.orange, s.accent,
+            ][i]
+        }
+        None => LANE_COLORS[i],
+    }
+}
+
+/// Added, removed and modified (green, red, yellow) of the named palette.
+pub fn status_colors() -> Option<[Color32; 3]> {
+    named().map(|n| {
+        let s = n.spec();
+        [s.green, s.red, s.yellow]
+    })
+}
 
 pub fn density() -> Density {
     match DENSITY.load(Ordering::Relaxed) {
@@ -102,7 +148,10 @@ pub fn accent(ui: &egui::Ui) -> Color32 {
 
 /// Text and icon color on an accent background.
 pub fn on_accent() -> Color32 {
-    Color32::WHITE
+    match ON_ACCENT.load(Ordering::Relaxed) {
+        0 => Color32::WHITE,
+        c => unpack(c),
+    }
 }
 
 /// Semibold text, for headings and titles.
@@ -205,6 +254,7 @@ pub fn card(ui: &egui::Ui) -> egui::Frame {
 #[derive(Clone, Copy, PartialEq)]
 struct Applied {
     high_contrast: bool,
+    named: Option<NamedTheme>,
     density: Density,
     accent: Option<Color32>,
 }
@@ -212,8 +262,13 @@ struct Applied {
 /// Installs the styles for the chosen preset, density and accent (`None` =
 /// Spider's). Cheap when nothing changed; called every frame.
 pub fn apply(ctx: &egui::Context, choice: ThemeChoice, density: Density, accent: Option<Color32>) {
+    let named = match choice {
+        ThemeChoice::Named(n) => Some(n),
+        _ => None,
+    };
     let want = Applied {
         high_contrast: choice == ThemeChoice::HighContrast,
+        named,
         density,
         accent,
     };
@@ -222,12 +277,25 @@ pub fn apply(ctx: &egui::Context, choice: ThemeChoice, density: Density, accent:
         return;
     }
     DENSITY.store(density as u8, Ordering::Relaxed);
-    let accent = accent.unwrap_or(SPIDER_ACCENT);
+    if let Ok(mut n) = NAMED.write() {
+        *n = named;
+    }
+    // A named palette brings its accent; the system accent still wins.
+    let spec = named.map(NamedTheme::spec);
+    let accent = accent.or(spec.map(|s| s.accent)).unwrap_or(SPIDER_ACCENT);
+    // Dark text on light (pastel) accents.
+    let on = match spec {
+        Some(s) if luminance(accent) > 0.4 => pack(s.text_on_accent()),
+        _ => 0,
+    };
+    ON_ACCENT.store(on, Ordering::Relaxed);
     for theme in [Theme::Dark, Theme::Light] {
-        let palette = match theme {
-            Theme::Dark if want.high_contrast => Palette::high_contrast(accent),
-            Theme::Dark => Palette::dark(accent),
-            Theme::Light => Palette::light(accent),
+        let palette = match (theme, &spec) {
+            // Both egui themes get the palette: it decides light or dark.
+            (_, Some(s)) => Palette::named(s, accent),
+            (Theme::Dark, None) if want.high_contrast => Palette::high_contrast(accent),
+            (Theme::Dark, None) => Palette::dark(accent),
+            (Theme::Light, None) => Palette::light(accent),
         };
         let store = match theme {
             Theme::Dark => &ACCENT_DARK,
@@ -395,6 +463,56 @@ impl Palette {
         }
     }
 
+    /// A named palette (see `palettes`) mapped to Spider's roles.
+    fn named(s: &Spec, accent: Color32) -> Self {
+        if s.dark {
+            let panel = s.base;
+            Self {
+                dark: true,
+                accent,
+                panel,
+                window: mix(s.base, s.surface0, 0.45),
+                field: s.mantle,
+                faint: mix(s.base, s.surface0, 0.35),
+                line: mix(s.base, s.surface0, 0.8),
+                border: s.surface1,
+                text: s.text,
+                weak: mix(s.subtext, s.base, 0.25),
+                button: [s.surface0, s.surface1, s.surface2],
+                control: s.surface1,
+                outline: Stroke::NONE,
+                warn: s.yellow,
+                error: s.red,
+                selection: mix(mix(accent, Color32::BLACK, 0.45), panel, 0.35),
+                selection_text: mix(accent, Color32::WHITE, 0.6),
+                link: mix(accent, Color32::WHITE, 0.15),
+                shadow: 110,
+            }
+        } else {
+            Self {
+                dark: false,
+                accent,
+                panel: s.base,
+                window: mix(s.base, Color32::WHITE, 0.45),
+                field: mix(s.base, Color32::WHITE, 0.6),
+                faint: s.mantle,
+                line: s.surface0,
+                border: s.surface1,
+                text: s.text,
+                weak: s.subtext,
+                button: [s.mantle, s.surface0, s.surface1],
+                control: s.surface0,
+                outline: Stroke::new(1.0, s.surface1),
+                warn: s.yellow,
+                error: s.red,
+                selection: mix(accent, s.base, 0.78),
+                selection_text: mix(accent, Color32::BLACK, 0.45),
+                link: mix(accent, Color32::BLACK, 0.1),
+                shadow: 40,
+            }
+        }
+    }
+
     fn visuals(&self, theme: Theme) -> egui::Visuals {
         let mut v = match theme {
             Theme::Dark => egui::Visuals::dark(),
@@ -474,7 +592,27 @@ impl Palette {
     }
 }
 
-fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+/// Relative luminance, 0 (black) to 1 (white).
+pub fn luminance(c: Color32) -> f32 {
+    let f = |x: u8| {
+        let v = f32::from(x) / 255.0;
+        if v <= 0.03928 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * f(c.r()) + 0.7152 * f(c.g()) + 0.0722 * f(c.b())
+}
+
+impl Spec {
+    /// Text on the palette's (light) accent: its darkest color.
+    fn text_on_accent(&self) -> Color32 {
+        if self.dark { self.mantle } else { self.text }
+    }
+}
+
+pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     let m = |x: u8, y: u8| (f32::from(x) * (1.0 - t) + f32::from(y) * t).round() as u8;
     Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
 }

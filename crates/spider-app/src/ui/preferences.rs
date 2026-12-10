@@ -5,8 +5,9 @@ use spider_core::config::GlobalIdentity;
 
 use crate::command::{Command, Commands};
 use crate::external::{self, DiffTool, Editor, Terminal};
+use crate::palettes::{NamedTheme, Spec};
 use crate::prefs::{self, DateFormat, MergeChoice, ToolbarButton};
-use crate::settings::Settings;
+use crate::settings::{Settings, ThemeChoice};
 
 /// Values loaded when the Git section is first shown.
 #[derive(Default)]
@@ -33,7 +34,133 @@ fn subheading(ui: &mut egui::Ui, text: String) {
 
 // ----- Appearance -----
 
+/// The color palette cards: Spider's own colors, then the named palettes,
+/// light ones and dark ones. A click applies it right away.
+fn palettes(ui: &mut egui::Ui, theme: &mut ThemeChoice) {
+    subheading(ui, t!("Color palette"));
+    ui.horizontal_wrapped(|ui| {
+        let spider = !matches!(theme, ThemeChoice::Named(_));
+        let colors = SwatchColors::spider(ui.visuals().dark_mode);
+        if swatch_card(ui, "Spider", &colors, spider)
+            .on_hover_text(t!(
+                "Spider's colors; light or dark as chosen in Theme (General)"
+            ))
+            .clicked()
+            && !spider
+        {
+            *theme = ThemeChoice::System;
+        }
+    });
+    for (title, dark) in [(t!("Light"), false), (t!("Dark"), true)] {
+        ui.add_space(4.0);
+        ui.weak(title);
+        ui.horizontal_wrapped(|ui| {
+            for n in NamedTheme::ALL.into_iter().filter(|n| n.is_dark() == dark) {
+                let on = *theme == ThemeChoice::Named(n);
+                let colors = SwatchColors::of(&n.spec());
+                if swatch_card(ui, n.name(), &colors, on).clicked() {
+                    *theme = ThemeChoice::Named(n);
+                }
+            }
+        });
+    }
+    ui.add_space(4.0);
+}
+
+/// What a palette card shows: its background, text and five color dots.
+struct SwatchColors {
+    bg: Color32,
+    text: Color32,
+    dots: [Color32; 5],
+}
+
+impl SwatchColors {
+    fn of(s: &Spec) -> Self {
+        Self {
+            bg: s.base,
+            text: s.text,
+            dots: [s.accent, s.red, s.green, s.yellow, s.blue],
+        }
+    }
+
+    fn spider(dark: bool) -> Self {
+        let lane = crate::theme::lane_color;
+        let (bg, text) = if dark {
+            (
+                Color32::from_rgb(0x1E, 0x1F, 0x23),
+                Color32::from_rgb(0xDA, 0xDC, 0xE0),
+            )
+        } else {
+            (
+                Color32::from_rgb(0xF7, 0xF7, 0xF8),
+                Color32::from_rgb(0x22, 0x24, 0x29),
+            )
+        };
+        // Spider's own lane colors, whatever palette is applied now.
+        let named = crate::theme::named().is_some();
+        let dot = |i: usize, c: u32| {
+            if named {
+                Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8)
+            } else {
+                lane(i)
+            }
+        };
+        Self {
+            bg,
+            text,
+            dots: [
+                crate::theme::SPIDER_ACCENT,
+                dot(1, 0xe85d75),
+                dot(2, 0x4cc38a),
+                dot(3, 0xf5a623),
+                dot(0, 0x3d8bfd),
+            ],
+        }
+    }
+}
+
+fn swatch_card(ui: &mut egui::Ui, name: &str, c: &SwatchColors, selected: bool) -> egui::Response {
+    let size = egui::vec2(150.0, 58.0);
+    let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        let radius = crate::theme::RADIUS_LARGE;
+        painter.rect_filled(rect, radius, c.bg);
+        let stroke = if selected {
+            egui::Stroke::new(2.0, crate::theme::accent(ui))
+        } else if resp.hovered() {
+            egui::Stroke::new(1.0, ui.visuals().widgets.hovered.bg_stroke.color)
+        } else {
+            ui.visuals().widgets.noninteractive.bg_stroke
+        };
+        painter.rect_stroke(rect, radius, stroke, egui::StrokeKind::Inside);
+        painter.text(
+            rect.left_top() + egui::vec2(10.0, 9.0),
+            egui::Align2::LEFT_TOP,
+            name,
+            egui::FontId::proportional(12.5),
+            c.text,
+        );
+        for (i, dot) in c.dots.iter().enumerate() {
+            let center = rect.left_bottom() + egui::vec2(16.0 + i as f32 * 17.0, -15.0);
+            painter.circle_filled(center, 6.0, *dot);
+        }
+        if selected {
+            painter.text(
+                rect.right_bottom() + egui::vec2(-10.0, -8.0),
+                egui::Align2::RIGHT_BOTTOM,
+                crate::icons::CHECK,
+                egui::FontId::proportional(14.0),
+                c.text,
+            );
+        }
+    }
+    resp
+}
+
 pub fn appearance(ui: &mut egui::Ui, settings: &mut Settings) {
+    palettes(ui, &mut settings.theme);
     let p = &mut settings.prefs;
     grid(ui, "settings-appearance", |ui| {
         ui.label(t!("Dates"));

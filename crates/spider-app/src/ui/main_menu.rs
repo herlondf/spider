@@ -435,6 +435,15 @@ fn view(ui: &mut egui::Ui, bar: &mut Bar, cmds: &mut Commands) {
                 ui.close();
             }
         }
+        ui.separator();
+        ui.menu_button(t!("Color palette"), |ui| {
+            for n in crate::palettes::NamedTheme::ALL {
+                let choice = ThemeChoice::Named(n);
+                if ui.radio_value(theme, choice, n.name()).clicked() {
+                    ui.close();
+                }
+            }
+        });
     });
     let vertical = &mut bar.settings.library.vertical_tabs;
     if check(ui, *vertical, t!("Vertical tab list"), String::new(), true) {

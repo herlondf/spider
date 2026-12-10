@@ -18,6 +18,11 @@ const MAX_HIGHLIGHT_LEN: usize = 2000;
 const FRAME_BUDGET: Duration = Duration::from_millis(12);
 
 fn theme(dark: bool) -> &'static Theme {
+    if let Some(n) = crate::theme::named()
+        && let Some(t) = THEMES.themes.get(n.syntax_theme())
+    {
+        return t;
+    }
     let name = if dark {
         "base16-ocean.dark"
     } else {

@@ -25,20 +25,7 @@ const HASH_WIDTH: f32 = 64.0;
 /// Load the next page when the list is scrolled this close to its end.
 const LOAD_MORE_MARGIN: usize = 200;
 
-const LANE_COLORS: [Color32; 8] = [
-    Color32::from_rgb(0x3d, 0x8b, 0xfd),
-    Color32::from_rgb(0xe8, 0x5d, 0x75),
-    Color32::from_rgb(0x4c, 0xc3, 0x8a),
-    Color32::from_rgb(0xf5, 0xa6, 0x23),
-    Color32::from_rgb(0x9b, 0x6c, 0xf6),
-    Color32::from_rgb(0x2c, 0xc4, 0xd4),
-    Color32::from_rgb(0xe0, 0x6c, 0x3c),
-    Color32::from_rgb(0xb5, 0xc9, 0x3a),
-];
-
-pub fn lane_color(index: usize) -> Color32 {
-    LANE_COLORS[index % LANE_COLORS.len()]
-}
+pub use crate::theme::lane_color;
 
 /// Column positions shared by the header and every row.
 struct Columns {

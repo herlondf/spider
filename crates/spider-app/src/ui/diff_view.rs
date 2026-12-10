@@ -436,21 +436,32 @@ impl Paint {
         let v = ui.visuals();
         let dark = v.dark_mode;
         let rgba = Color32::from_rgba_unmultiplied;
-        let (add_bg, del_bg, add_word, del_word) = if dark {
-            (
-                rgba(0x2e, 0xa0, 0x43, 40),
-                rgba(0xf8, 0x51, 0x49, 40),
-                rgba(0x2e, 0xa0, 0x43, 110),
-                rgba(0xf8, 0x51, 0x49, 110),
-            )
-        } else {
-            (
-                rgba(0x2e, 0xa0, 0x43, 45),
-                rgba(0xf8, 0x51, 0x49, 40),
-                rgba(0x2e, 0xa0, 0x43, 120),
-                rgba(0xf8, 0x51, 0x49, 110),
-            )
-        };
+        let tint = |c: Color32, a: u8| rgba(c.r(), c.g(), c.b(), a);
+        let (add_bg, del_bg, add_word, del_word) =
+            if let Some([g, r, _]) = crate::theme::status_colors() {
+                // The palette's own green and red, a bit stronger on light ones.
+                let (soft, strong) = if dark { (38, 90) } else { (40, 80) };
+                (
+                    tint(g, soft),
+                    tint(r, soft),
+                    tint(g, strong),
+                    tint(r, strong),
+                )
+            } else if dark {
+                (
+                    rgba(0x2e, 0xa0, 0x43, 40),
+                    rgba(0xf8, 0x51, 0x49, 40),
+                    rgba(0x2e, 0xa0, 0x43, 110),
+                    rgba(0xf8, 0x51, 0x49, 110),
+                )
+            } else {
+                (
+                    rgba(0x2e, 0xa0, 0x43, 45),
+                    rgba(0xf8, 0x51, 0x49, 40),
+                    rgba(0x2e, 0xa0, 0x43, 120),
+                    rgba(0xf8, 0x51, 0x49, 110),
+                )
+            };
         Self {
             row_h: (size * 1.5).round(),
             num_w: (digits.max(3.0) * num_char_w + 12.0).round(),
