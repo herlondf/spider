@@ -128,7 +128,8 @@ fn startup_commands(spec: &str, tabs: &[RepoTab]) -> Vec<Command> {
                 "light" => ThemeChoice::Light,
                 "dark" => ThemeChoice::Dark,
                 "contrast" => ThemeChoice::HighContrast,
-                _ => ThemeChoice::System,
+                name => crate::palettes::NamedTheme::from_key(name)
+                    .map_or(ThemeChoice::System, ThemeChoice::Named),
             }))),
             "palette" if arg.is_empty() => out.push(Command::ShowPalette),
             "palette" => out.push(Command::DevStep(DevStep::Palette(arg.into()))),
@@ -428,6 +429,8 @@ impl SpiderApp {
             ThemeChoice::System => egui::ThemePreference::System,
             ThemeChoice::Light => egui::ThemePreference::Light,
             ThemeChoice::Dark | ThemeChoice::HighContrast => egui::ThemePreference::Dark,
+            ThemeChoice::Named(n) if n.is_dark() => egui::ThemePreference::Dark,
+            ThemeChoice::Named(_) => egui::ThemePreference::Light,
         });
         ctx.set_zoom_factor(want.1);
         self.applied = Some(want);

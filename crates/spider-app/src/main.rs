@@ -58,6 +58,7 @@ mod jobs;
 mod keymap;
 #[cfg(test)]
 mod main_menu_tests;
+mod palettes;
 #[cfg(test)]
 mod parts_tests;
 mod prefs;

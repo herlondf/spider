@@ -142,7 +142,9 @@ pub fn state_name(s: RepoState) -> String {
 }
 
 pub fn added_color(ui: &egui::Ui) -> Color32 {
-    if ui.visuals().dark_mode {
+    if let Some([c, _, _]) = crate::theme::status_colors() {
+        c
+    } else if ui.visuals().dark_mode {
         Color32::from_rgb(0x4c, 0xc3, 0x8a)
     } else {
         Color32::from_rgb(0x1a, 0x7f, 0x37)
@@ -150,7 +152,9 @@ pub fn added_color(ui: &egui::Ui) -> Color32 {
 }
 
 pub fn removed_color(ui: &egui::Ui) -> Color32 {
-    if ui.visuals().dark_mode {
+    if let Some([_, c, _]) = crate::theme::status_colors() {
+        c
+    } else if ui.visuals().dark_mode {
         Color32::from_rgb(0xe8, 0x5d, 0x75)
     } else {
         Color32::from_rgb(0xc0, 0x26, 0x3d)
@@ -158,7 +162,9 @@ pub fn removed_color(ui: &egui::Ui) -> Color32 {
 }
 
 pub fn modified_color(ui: &egui::Ui) -> Color32 {
-    if ui.visuals().dark_mode {
+    if let Some([_, _, c]) = crate::theme::status_colors() {
+        c
+    } else if ui.visuals().dark_mode {
         Color32::from_rgb(0xf5, 0xa6, 0x23)
     } else {
         Color32::from_rgb(0xb0, 0x6a, 0x00)
