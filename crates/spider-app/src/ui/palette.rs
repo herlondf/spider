@@ -566,11 +566,21 @@ pub fn show(
     }
     let tab = tab.as_deref();
     let q = p.query.trim().to_lowercase();
+    let t0 = std::time::Instant::now();
     let mut all = entries(tab, tab_names, settings);
+    let t1 = t0.elapsed();
     if let Some(t) = tab {
         all.extend(files(t, &q));
     }
+    let t2 = t0.elapsed();
     let matches = ranked(all, &q, &settings.palette_recent);
+    if std::env::var_os("SPIDER_TIMING").is_some() {
+        eprintln!(
+            "palette: entries {t1:?} files {:?} ranked {:?}",
+            t2 - t1,
+            t0.elapsed() - t2
+        );
+    }
     p.selected = p.selected.min(matches.len().saturating_sub(1));
 
     let (up, down, enter, esc) = ctx.input(|i| {

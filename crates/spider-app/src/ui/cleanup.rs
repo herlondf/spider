@@ -666,15 +666,12 @@ fn prune_dialog(ctx: &egui::Context, tab: &mut RepoTab, cmds: &mut Commands) {
             ui.weak(t!(
                 "Their commits stay in the base branch; a restore point brings the local ones back."
             ));
-            ui.add_space(theme::SPACE_M);
-            ui.horizontal(|ui| {
-                if ui.add(theme::danger(t!("Delete"))).clicked() {
-                    run = true;
-                }
-                if ui.button(t!("Cancel")).clicked() {
-                    close = true;
-                }
-            });
+            let enter = crate::ui::dialogs::enter_pressed(ui);
+            match crate::ui::dialogs::buttons(ui, &t!("Delete"), true, true, enter) {
+                Some(true) => run = true,
+                Some(false) => close = true,
+                None => {}
+            }
         });
     if modal.should_close() {
         close = true;

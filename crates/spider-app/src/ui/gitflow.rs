@@ -400,7 +400,13 @@ pub fn show_dialog(
                     t!("You have local changes: commit or stash them before finishing."),
                 );
             }
-            let r = buttons(ui, &t!("Finish"), true, false, false);
+            let r = buttons(
+                ui,
+                &t!("Finish"),
+                true,
+                false,
+                crate::ui::dialogs::enter_pressed(ui),
+            );
             let _ = enter;
             if r == Some(true) {
                 let mut o = opts.clone();

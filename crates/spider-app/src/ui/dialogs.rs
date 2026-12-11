@@ -208,15 +208,20 @@ pub fn show(
     let modal = modal.frame(crate::theme::dialog_frame(&ctx.global_style()));
     let modal = modal.show(ctx, |ui| {
         ui.set_width(460.0);
-        // Enter in an open drop-down (e.g. its filter field) is not "OK".
-        let enter = ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift)
-            && !egui::Popup::is_any_open(ctx);
+        let enter = enter_pressed(ui);
         open = body(ui, dialog, tab, settings, cmds, enter);
     });
     if modal.should_close() {
         return false;
     }
     open
+}
+
+/// Enter confirms a dialog (Esc cancels it: egui closes the modal). Not
+/// Shift+Enter, and not Enter in an open drop-down (e.g. its filter field).
+pub(crate) fn enter_pressed(ui: &egui::Ui) -> bool {
+    ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift)
+        && !egui::Popup::is_any_open(ui.ctx())
 }
 
 /// Draws OK/Cancel buttons. Returns Some(true) for OK, Some(false) for Cancel.
@@ -302,7 +307,7 @@ fn body(
             ui.heading(title.as_str());
             ui.label(text.as_str());
             let ok = if *danger { t!("Yes, do it") } else { t!("OK") };
-            match buttons(ui, &ok, true, *danger, enter && !*danger) {
+            match buttons(ui, &ok, true, *danger, enter) {
                 Some(true) => {
                     run((**op).clone());
                     false
@@ -370,7 +375,7 @@ fn body(
                     *remote = also.then_some(r);
                 });
             }
-            match buttons(ui, &t!("Delete"), true, true, false) {
+            match buttons(ui, &t!("Delete"), true, true, enter) {
                 Some(true) => {
                     run(Op::DeleteTag(name.clone()));
                     if let Some(r) = remote {
@@ -409,7 +414,7 @@ fn body(
                     t!("Uncommitted changes will be lost and cannot be undone."),
                 );
             }
-            match buttons(ui, &t!("Reset"), true, *mode == ResetMode::Hard, false) {
+            match buttons(ui, &t!("Reset"), true, *mode == ResetMode::Hard, enter) {
                 Some(true) => {
                     run(Op::Reset {
                         rev: rev.clone(),

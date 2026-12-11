@@ -113,6 +113,7 @@ pub const SOURCES: &[&str] = &[
     include_str!("repo_settings.rs"),
     include_str!("app/parts.rs"),
     include_str!("ui/lfs.rs"),
+    include_str!("ui/loading.rs"),
     include_str!("ui/submodules.rs"),
     include_str!("ui/worktrees.rs"),
     include_str!("i18n/pt_br/parts.rs"),
@@ -341,6 +342,37 @@ fn enter_toggles_stage_and_amend_shows_last_commit() {
 }
 
 #[test]
+fn delete_unstages_or_discards_and_enter_confirms() {
+    let dir = repo();
+    let mut h = harness(dir.path());
+    frames(&mut h);
+    h.get_by_label_contains("Local Changes").click();
+    frames(&mut h);
+    file_row(&h, "a.txt").click();
+    frames(&mut h);
+    h.key_press(eframe::egui::Key::Enter);
+    settle(&mut h);
+    assert_eq!(
+        git(dir.path(), &["diff", "--cached", "--name-only"]),
+        "a.txt"
+    );
+    // Delete on a staged file unstages it.
+    h.key_press(eframe::egui::Key::Delete);
+    settle(&mut h);
+    assert_eq!(git(dir.path(), &["diff", "--cached", "--name-only"]), "");
+    // Delete on an unstaged file asks first; Enter confirms the discard.
+    h.key_press(eframe::egui::Key::Delete);
+    frames(&mut h);
+    assert!(h.query_by_label_contains("This cannot be undone").is_some());
+    h.key_press(eframe::egui::Key::Enter);
+    settle(&mut h);
+    assert_eq!(
+        git(dir.path(), &["status", "--porcelain", "--", "a.txt"]),
+        ""
+    );
+}
+
+#[test]
 fn drag_file_to_staged_list() {
     let dir = repo();
     let mut h = harness(dir.path());
@@ -463,7 +495,7 @@ fn discard_from_context_menu_asks_first() {
         .expect("file row");
     row.click_secondary();
     frames(&mut h);
-    h.get_by_label("Discard changes…").click();
+    h.get_by_label_contains("Discard changes…").click();
     frames(&mut h);
     // Nothing happens until the dialog is confirmed.
     assert_eq!(

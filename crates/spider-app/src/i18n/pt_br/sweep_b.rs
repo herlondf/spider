@@ -39,4 +39,13 @@ pub static T: &[(&str, &str)] = &[
     ("Tag {}", "Tag {}"),
     ("Upstream {}", "Upstream {}"),
     ("Loading {}…", "Carregando {}…"),
+    (
+        "Discard folder changes…",
+        "Descartar as alterações da pasta…",
+    ),
+    ("{} of {} ready", "{} de {} prontos"),
+    (
+        "Large histories take a moment the first time.",
+        "Históricos grandes levam um momento na primeira vez.",
+    ),
 ];

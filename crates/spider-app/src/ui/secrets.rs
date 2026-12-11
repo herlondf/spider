@@ -82,7 +82,8 @@ pub fn show(ctx: &egui::Context, held: &Held, cmds: &mut Commands) {
                         let unstage = ui
                             .add(theme::primary(t!("Unstage")))
                             .on_hover_text(t!("Unstage the files with secrets and do not commit"));
-                        if unstage.clicked() {
+                        // Enter takes the safe way out.
+                        if unstage.clicked() || crate::ui::dialogs::enter_pressed(ui) {
                             answer(cmds, Answer::Unstage);
                         }
                         if ui.add(theme::secondary(go)).clicked() {

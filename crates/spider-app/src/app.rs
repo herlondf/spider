@@ -134,6 +134,8 @@ fn startup_commands(spec: &str, tabs: &[RepoTab]) -> Vec<Command> {
             "palette" if arg.is_empty() => out.push(Command::ShowPalette),
             "palette" => out.push(Command::DevStep(DevStep::Palette(arg.into()))),
             "activity" => out.push(Command::ShowActivity),
+            // loading: the active tab shown as still loading.
+            "loading" => out.push(crate::ui::history_options::cmd(|t, _| t.loaded = false)),
             "menu" => out.push(Command::DevStep(DevStep::Menu(arg.parse().unwrap_or(0)))),
             "toast" => out.push(Command::DevStep(DevStep::Toast(step.into()))),
             // ai:explain=N|diff=PATH|history=PATH|split (see `app/ai.rs`)
@@ -1073,6 +1075,7 @@ impl eframe::App for SpiderApp {
         {
             eprintln!("first frame: {:?}", t.elapsed());
         }
+        let frame_start = std::time::Instant::now();
         let ctx = ui.ctx().clone();
         CTX.with(|c| *c.borrow_mut() = Some(ctx.clone()));
         self.maybe_screenshot(&ctx);
@@ -1255,6 +1258,7 @@ impl eframe::App for SpiderApp {
         );
 
         self.repo_windows(&ctx, &mut cmds);
+        crate::ui::loading::show(&ctx, &self.tabs, self.active);
         self.show_activity(&ctx);
         self.safety_windows(&ctx, &mut cmds);
         self.show_updater(&ctx);
@@ -1273,6 +1277,13 @@ impl eframe::App for SpiderApp {
         }
         if self.tabs.iter().any(|t| t.job.is_some()) || self.global_job.is_some() {
             ctx.request_repaint_after(Duration::from_millis(100));
+        }
+        if std::env::var_os("SPIDER_TIMING_FRAMES").is_some() {
+            eprintln!(
+                "frame {}: {:?}",
+                ctx.cumulative_frame_nr(),
+                frame_start.elapsed()
+            );
         }
     }
 

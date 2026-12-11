@@ -264,7 +264,10 @@ pub fn shortcuts(ctx: &egui::Context, tab: &RepoTab, cmds: &mut Commands) {
         cmds.push(Command::Dialog(crate::ui::shortcut_actions::new_tag(tab)));
     }
     let typing = ctx.memory(|m| m.focused().is_some());
+    // Only for the sidebar: `pressed` takes the key, and Delete also acts on
+    // the files of the changes view.
     if !typing
+        && tab.pane.pane == crate::ui::focus::Pane::Sidebar
         && pressed(ctx, Action::DeleteRef)
         && let Some(d) = crate::ui::shortcut_actions::delete_ref(tab)
     {
@@ -750,7 +753,7 @@ pub fn show(
                 );
             }
             let label = t!("Drop {} stashes", chosen.len());
-            match buttons(ui, &label, !chosen.is_empty(), true, false) {
+            match buttons(ui, &label, !chosen.is_empty(), true, enter) {
                 Some(true) => {
                     cmds.run(Op::Refs(RefOp::StashDrop(chosen)));
                     false
@@ -1095,7 +1098,13 @@ fn delete_ui(
             );
         }
     }
-    match buttons(ui, &t!("Delete"), true, true, false) {
+    match buttons(
+        ui,
+        &t!("Delete"),
+        true,
+        true,
+        crate::ui::dialogs::enter_pressed(ui),
+    ) {
         Some(true) => {
             let mut ops = Vec::new();
             if *remove_worktrees {
@@ -1143,7 +1152,8 @@ fn tag_details_ui(
         Err(e) => {
             ui.heading(t!("Tag details"));
             ui.colored_label(ui.visuals().error_fg_color, e);
-            return buttons(ui, &t!("Close"), true, false, false).is_none();
+            let enter = crate::ui::dialogs::enter_pressed(ui);
+            return buttons(ui, &t!("Close"), true, false, enter).is_none();
         }
     };
     ui.heading(format!("🏷 {}", d.name));

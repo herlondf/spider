@@ -173,6 +173,8 @@ pub struct RepoTab {
     /// The first full load is done (tabs restored at startup load in the
     /// background).
     pub loaded: bool,
+    /// When the last full load finished.
+    pub loaded_at: Option<Instant>,
 }
 
 impl RepoTab {
@@ -259,6 +261,7 @@ impl RepoTab {
             terminal: Default::default(),
             assistant: Default::default(),
             loaded: false,
+            loaded_at: None,
         })
     }
 
@@ -325,6 +328,7 @@ impl RepoTab {
         self.keep_selected_commit();
         step("selected commit");
         self.loaded = true;
+        self.loaded_at = Some(Instant::now());
         if let Some(e) = errors.into_iter().next() {
             self.error(e);
         }

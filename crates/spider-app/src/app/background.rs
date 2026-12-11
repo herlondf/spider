@@ -41,11 +41,15 @@ impl SpiderApp {
         let focused = ctx.input(|i| i.focused);
         crate::jobs::set_window_state(focused, bg.notifications);
 
-        // Pick up changes made outside the app when the window regains focus.
+        // Pick up changes made outside the app when the window regains focus;
+        // not while it loads or just after (the first focus at startup).
         if focused
             && !self.was_focused
             && bg.refresh_on_focus
             && let Some(t) = self.tabs.get_mut(self.active)
+            && t.loaded
+            && t.loaded_at
+                .is_none_or(|at| at.elapsed() > std::time::Duration::from_secs(3))
         {
             t.request_refresh(Refresh::All);
         }

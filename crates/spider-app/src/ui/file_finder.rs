@@ -37,7 +37,12 @@ pub fn open(tab: &mut RepoTab) {
     if !matches!(tab.file_tools.tracked, Load::Pending(_)) {
         tab.file_tools
             .tracked
-            .start(&tab.repo, |r| r.tracked_files().map_err(|e| e.to_string()));
+            // Folders are worked out on the loading thread too.
+            .start(&tab.repo, |r| {
+                r.tracked_files()
+                    .map(|l| candidates(&l))
+                    .map_err(|e| e.to_string())
+            });
     }
 }
 
@@ -47,7 +52,12 @@ pub fn preload(tab: &mut RepoTab) {
     if tools.candidates.is_empty() && matches!(tools.tracked, Load::Idle) {
         tools
             .tracked
-            .start(&tab.repo, |r| r.tracked_files().map_err(|e| e.to_string()));
+            // Folders are worked out on the loading thread too.
+            .start(&tab.repo, |r| {
+                r.tracked_files()
+                    .map(|l| candidates(&l))
+                    .map_err(|e| e.to_string())
+            });
     }
 }
 
@@ -58,7 +68,7 @@ pub fn poll_candidates(ctx: &egui::Context, tab: &mut RepoTab) -> bool {
     if matches!(tools.tracked, Load::Done(Ok(_)))
         && let Load::Done(Ok(list)) = std::mem::take(&mut tools.tracked)
     {
-        tools.candidates = candidates(&list);
+        tools.candidates = list;
         return true;
     }
     false

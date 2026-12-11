@@ -44,7 +44,13 @@ pub struct ChangesUi {
     tree_open: Option<bool>,
     /// Folded folders of the tree view: (staged list, folder path).
     folded: BTreeSet<(bool, String)>,
+    /// The folder last clicked in the tree view, for Delete; it gives way
+    /// as soon as another file is selected (the file selection it saw).
+    folder: Option<(DiffSource, String, Option<Selected>)>,
 }
+
+/// The selected file: its list and path.
+type Selected = (DiffSource, String);
 
 /// Files dragged from one list to the other.
 struct DragFiles {
@@ -100,22 +106,86 @@ fn external_diff_of(tab: &RepoTab, source: DiffSource, path: &str) -> Command {
     file_actions::external_diff(&tab.repo, &file, DiffSide::Blob, right)
 }
 
-/// Enter toggles staging of the selected files.
+/// Enter toggles staging of the selected files; Delete unstages staged
+/// files and offers to discard unstaged ones.
 fn keys(ui: &egui::Ui, tab: &mut RepoTab, settings: &Settings, cmds: &mut Commands) {
     let blocked = ui
         .ctx()
         .memory(|m| m.focused().is_some() || m.top_modal_layer().is_some())
         || tab.changes.ui.typing
         || tab.changes.ui.tool.is_some()
-        || tab.busy();
-    if blocked || !ui.input(|i| i.key_pressed(egui::Key::Enter) && i.modifiers.is_none()) {
+        || tab.busy()
+        // Delete in the sidebar deletes the branch under its cursor.
+        || tab.pane.pane == crate::ui::focus::Pane::Sidebar;
+    let pressed = |key| ui.input(|i| i.key_pressed(key) && i.modifiers.is_none());
+    let (enter, delete) = (pressed(egui::Key::Enter), pressed(egui::Key::Delete));
+    if blocked || !(enter || delete) {
         return;
     }
-    let Some((source, path)) = tab.changes.selected.clone() else {
-        return;
+    // A folder of the tree view clicked after the file selection.
+    let folder = tab
+        .changes
+        .ui
+        .folder
+        .clone()
+        .filter(|(_, _, seen)| *seen == tab.changes.selected);
+    let (source, paths) = match (folder, tab.changes.selected.clone()) {
+        (Some((source, dir, _)), _) => (source, folder_paths(tab, source, &dir)),
+        (None, Some((source, path))) => (source, targets(tab, source, &path)),
+        (None, None) => return,
     };
-    let paths = targets(tab, source, &path);
+    if paths.is_empty() {
+        return;
+    }
+    if delete && source != DiffSource::Staged {
+        if let Some(d) = discard_dialog(tab, &paths) {
+            cmds.push(Command::Dialog(d));
+        }
+        return;
+    }
     toggle(tab, settings, cmds, source, paths);
+}
+
+/// The changed files under `dir` in one list.
+fn folder_paths(tab: &RepoTab, source: DiffSource, dir: &str) -> Vec<String> {
+    let list = if source == DiffSource::Staged {
+        &tab.status.staged
+    } else {
+        &tab.status.unstaged
+    };
+    let prefix = format!("{dir}/");
+    list.iter()
+        .filter(|c| c.path.starts_with(&prefix))
+        .map(|c| c.path.clone())
+        .collect()
+}
+
+/// "Discard the changes in …?" for unstaged files.
+fn discard_dialog(tab: &RepoTab, paths: &[String]) -> Option<Dialog> {
+    let files: Vec<FileChange> = tab
+        .status
+        .unstaged
+        .iter()
+        .filter(|c| paths.contains(&c.path))
+        .cloned()
+        .collect();
+    let text = match files.as_slice() {
+        [] => return None,
+        [f] if f.kind == ChangeKind::Untracked => {
+            t!("Delete the new file {}? This cannot be undone.", f.path)
+        }
+        [f] => t!("Discard the changes in {}? This cannot be undone.", f.path),
+        many => t!(
+            "Discard the changes in {} files? This cannot be undone.",
+            many.len()
+        ),
+    };
+    Some(Dialog::confirm(
+        &t!("Discard changes"),
+        &text,
+        Op::Discard(files),
+        true,
+    ))
 }
 
 fn drag_preview(ctx: &egui::Context) {
@@ -752,7 +822,14 @@ fn tree(
             None => {}
         }
         let open = !folded.contains(&key);
-        let resp = folder_row(ui, &label, depth, open);
+        let picked =
+            tab.changes.ui.folder.as_ref().is_some_and(|(s, d, seen)| {
+                *s == source && *d == dir && *seen == tab.changes.selected
+            });
+        let resp = folder_row(ui, &label, depth, open, picked);
+        if resp.clicked() || resp.secondary_clicked() {
+            tab.changes.ui.folder = Some((source, dir.clone(), tab.changes.selected.clone()));
+        }
         if resp.clicked() {
             let folded = &mut tab.changes.ui.folded;
             if open {
@@ -788,7 +865,13 @@ fn tree(
 
 /// A folder of the tree view: caret, folder icon and name, lined up with
 /// the file rows.
-fn folder_row(ui: &mut egui::Ui, label: &str, depth: usize, open: bool) -> egui::Response {
+fn folder_row(
+    ui: &mut egui::Ui,
+    label: &str,
+    depth: usize,
+    open: bool,
+    picked: bool,
+) -> egui::Response {
     let height = theme::row_height();
     let (rect, resp) = ui.allocate_exact_size(
         egui::vec2(ui.available_width(), height),
@@ -797,7 +880,10 @@ fn folder_row(ui: &mut egui::Ui, label: &str, depth: usize, open: bool) -> egui:
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     if ui.is_rect_visible(rect) {
         let v = ui.visuals();
-        if resp.hovered() {
+        if picked {
+            ui.painter()
+                .rect_filled(rect, theme::RADIUS, v.selection.bg_fill);
+        } else if resp.hovered() {
             ui.painter()
                 .rect_filled(rect, theme::RADIUS, v.widgets.hovered.weak_bg_fill);
         }
@@ -851,8 +937,26 @@ fn folder_menu(
         } else {
             t!("Stage folder")
         };
-        if ui.button(label).clicked() {
-            toggle(tab, settings, cmds, source, paths);
+        let key = if source == DiffSource::Staged {
+            "Enter / Del"
+        } else {
+            "Enter"
+        };
+        if ui
+            .add(egui::Button::new(label).shortcut_text(key))
+            .clicked()
+        {
+            toggle(tab, settings, cmds, source, paths.clone());
+            ui.close();
+        }
+        if source == DiffSource::Unstaged
+            && ui
+                .add(egui::Button::new(t!("Discard folder changes…")).shortcut_text("Del"))
+                .clicked()
+        {
+            if let Some(d) = discard_dialog(tab, &paths) {
+                cmds.push(Command::Dialog(d));
+            }
             ui.close();
         }
         if ui.button(t!("Ignore folder")).clicked() {
@@ -1077,27 +1181,26 @@ fn file_menu(
         } else {
             t!("Stage")
         };
-        if ui.button(label).clicked() {
+        let key = if source == DiffSource::Staged {
+            "Enter / Del"
+        } else {
+            "Enter"
+        };
+        if ui
+            .add(egui::Button::new(label).shortcut_text(key))
+            .clicked()
+        {
             toggle(tab, settings, cmds, source, paths.clone());
             ui.close();
         }
-        if source == DiffSource::Unstaged && ui.button(t!("Discard changes…")).clicked() {
-            let text = if many {
-                t!(
-                    "Discard the changes in {} files? This cannot be undone.",
-                    files.len()
-                )
-            } else if f.kind == ChangeKind::Untracked {
-                t!("Delete the new file {}? This cannot be undone.", f.path)
-            } else {
-                t!("Discard the changes in {}? This cannot be undone.", f.path)
-            };
-            cmds.push(Command::Dialog(Dialog::confirm(
-                &t!("Discard changes"),
-                &text,
-                Op::Discard(files.clone()),
-                true,
-            )));
+        if source == DiffSource::Unstaged
+            && ui
+                .add(egui::Button::new(t!("Discard changes…")).shortcut_text("Del"))
+                .clicked()
+        {
+            if let Some(d) = discard_dialog(tab, &paths) {
+                cmds.push(Command::Dialog(d));
+            }
             ui.close();
         }
         if !many

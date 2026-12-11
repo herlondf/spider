@@ -172,15 +172,6 @@ fn now_millis() -> u128 {
         .unwrap_or(0)
 }
 
-/// Plumbing commands with a fixed identity and no signing.
-fn plumbing(git: &Git) -> Git {
-    git.clone()
-        .with_env("GIT_AUTHOR_NAME", "Spider")
-        .with_env("GIT_AUTHOR_EMAIL", "spider@localhost")
-        .with_env("GIT_COMMITTER_NAME", "Spider")
-        .with_env("GIT_COMMITTER_EMAIL", "spider@localhost")
-}
-
 fn state_word(s: RepoState) -> &'static str {
     match s {
         RepoState::Clean => "",
@@ -292,40 +283,45 @@ fn worktree_tree(
             args.extend(extra);
             g.run(&args)?;
         }
-        Ok(g.run(&["write-tree"])?.trim().to_owned())
+        let mut index = git2::Index::open(&tmp)?;
+        Ok(index.write_tree_to(repo)?.to_string())
     })();
     let _ = std::fs::remove_file(&tmp);
     result
 }
 
 /// Writes the point's commit: tree with `meta.json`, `index` and `worktree`.
-fn write_commit(git: &Git, meta: &Meta, parents: &[String], message: &str) -> Result<String> {
-    let g = plumbing(git);
+/// In-process (libgit2): every git process costs, most on Windows, and an
+/// operation waits for its restore point.
+fn write_commit(
+    repo: &git2::Repository,
+    meta: &Meta,
+    parents: &[String],
+    message: &str,
+) -> Result<String> {
     let json = serde_json::to_vec_pretty(meta).map_err(|e| Error::Other(e.to_string()))?;
-    let blob = g.run_with_input(&["hash-object", "-w", "--stdin"], Some(&json))?;
-    let mut tree = format!("100644 blob {}\tmeta.json\n", blob.trim());
+    let blob = repo.blob(&json)?;
+    let mut tree = repo.treebuilder(None)?;
+    tree.insert("meta.json", blob, 0o100644)?;
     if let Some(t) = &meta.index {
-        tree.push_str(&format!("040000 tree {t}\tindex\n"));
+        tree.insert("index", Oid::from_str(t)?, 0o040000)?;
     }
     if let Some(t) = &meta.worktree {
-        tree.push_str(&format!("040000 tree {t}\tworktree\n"));
+        tree.insert("worktree", Oid::from_str(t)?, 0o040000)?;
     }
-    let tree = g.run_with_input(&["mktree"], Some(tree.as_bytes()))?;
-    let tree = tree.trim().to_owned();
-    let mut args: Vec<String> = vec!["commit-tree".into(), "--no-gpg-sign".into(), tree];
+    let tree = repo.find_tree(tree.write()?)?;
     let mut seen = HashSet::new();
-    for p in parents
+    let parents: Vec<git2::Commit> = parents
         .iter()
         .filter(|p| seen.insert(p.as_str()))
         .take(MAX_PARENTS)
-    {
-        args.push("-p".into());
-        args.push(p.clone());
-    }
-    args.push("-m".into());
-    args.push(message.into());
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    Ok(g.run(&args)?.trim().to_owned())
+        .filter_map(|p| repo.find_commit(Oid::from_str(p).ok()?).ok())
+        .collect();
+    let parents: Vec<&git2::Commit> = parents.iter().collect();
+    let sig = git2::Signature::now("Spider", "spider@localhost")?;
+    Ok(repo
+        .commit(None, &sig, &sig, message, &tree, &parents)?
+        .to_string())
 }
 
 /// Saves a restore point before an operation called `label`.
@@ -365,7 +361,12 @@ pub fn create(git: &Git, label: &str, opts: &SnapshotOptions) -> Result<Snapshot
         meta.files_total = total;
         meta.untracked_skipped = !untracked.is_empty() && !all;
         // Fails with conflicts (unmerged entries): then only the files are kept.
-        meta.index = git.run(&["write-tree"]).ok().map(|s| s.trim().to_owned());
+        // Fails with conflicts (unmerged entries), as `git write-tree` does.
+        meta.index = repo
+            .index()
+            .and_then(|mut i| i.write_tree())
+            .ok()
+            .map(|t| t.to_string());
         meta.worktree = Some(worktree_tree(git, &repo, all, &opts.paths, &tag)?);
     }
     let mut parents: Vec<String> = head_oid.map(|o| o.to_string()).into_iter().collect();
@@ -376,13 +377,12 @@ pub fn create(git: &Git, label: &str, opts: &SnapshotOptions) -> Result<Snapshot
     }
     parents.extend(stashes.iter().map(|s| s.oid.clone()));
     let commit = write_commit(
-        git,
+        &repo,
         &meta,
         &parents,
         &format!("Spider restore point: {label}"),
     )?;
     // A new ref; another one taken in the same millisecond gets a suffix.
-    let zero = Oid::ZERO_SHA1.to_string();
     for n in 0..50 {
         let id = if n == 0 {
             tag.clone()
@@ -391,8 +391,9 @@ pub fn create(git: &Git, label: &str, opts: &SnapshotOptions) -> Result<Snapshot
         };
         let refname = format!("{PREFIX}{id}");
         let msg = format!("spider: restore point before {label}");
-        if git
-            .run(&["update-ref", "-m", &msg, &refname, &commit, &zero])
+        // `false`: never replace one taken in the same millisecond.
+        if repo
+            .reference(&refname, Oid::from_str(&commit)?, false, &msg)
             .is_ok()
         {
             return Ok(Snapshot {
@@ -460,16 +461,22 @@ pub fn finish(git: &Git, snap: &Snapshot, error: Option<String>) -> Result<()> {
         }
     }
     let commit = write_commit(
-        git,
+        &repo,
         &meta,
         &parents,
         &format!("Spider restore point: {}", meta.label),
     )?;
     for (i, id) in keep.iter().enumerate() {
         let r = format!("{KEEP_PREFIX}{}/{i}", snap.id());
-        git.run(&["update-ref", &r, &id.to_string()])?;
+        repo.reference(&r, *id, true, "spider: keep")?;
     }
-    git.run(&["update-ref", &snap.refname, &commit, &snap.commit])?;
+    repo.reference_matching(
+        &snap.refname,
+        Oid::from_str(&commit)?,
+        true,
+        Oid::from_str(&snap.commit)?,
+        "spider: restore point finished",
+    )?;
     Ok(())
 }
 

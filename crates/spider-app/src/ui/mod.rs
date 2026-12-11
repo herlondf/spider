@@ -62,6 +62,7 @@ pub mod issue_links;
 pub mod issues;
 pub mod learning;
 pub mod lfs;
+pub mod loading;
 pub mod main_menu;
 pub mod move_hunks;
 pub mod open_quickly;
