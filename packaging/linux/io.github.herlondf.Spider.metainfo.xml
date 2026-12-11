@@ -66,6 +66,18 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.3.1" date="2026-12-11">
+      <description>
+        <p>Keyboard and speed improvements.</p>
+        <ul>
+          <li>Delete in local changes: unstages staged files and folders, asks to discard unstaged ones</li>
+          <li>Discard a whole folder from its context menu</li>
+          <li>Enter confirms dialogs, Esc cancels</li>
+          <li>A loading window while repositories open; no second load at startup</li>
+          <li>Faster discards and other operations that save a restore point, most on Windows</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-12-10">
       <description>
         <p>Color palettes and a much faster start.</p>
